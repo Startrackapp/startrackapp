@@ -127,7 +127,11 @@ export function ArtistDetailView({ artist }: { artist: ArtistDetail }) {
             const isCompleted = trackedAlbums[album.id]?.status === "completed";
             return (
               <div key={album.id} className="relative min-w-0">
-                <AlbumCard album={album} variant="minimal" />
+                <AlbumCard
+                  album={album}
+                  variant="minimal"
+                  showCompletedBadge={false}
+                />
                 <button
                   type="button"
                   onClick={() => toggleAlbumChecked(album, 0)}

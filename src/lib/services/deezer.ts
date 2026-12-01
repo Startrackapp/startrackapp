@@ -88,12 +88,23 @@ function mapArtist(raw: DeezerArtistRaw): ArtistSummary {
 }
 
 function normalizeAlbumTitle(title: string): string {
-  return title
+  const normalizedTitle = title
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
+  const editionSuffix =
+    /\s+(?:deluxe|expanded|special|anniversary|collector s|collectors|bonus tracks?|remaster(?:ed)?|reissue(?:d)?|explicit|clean|edition deluxe|edition speciale|edition anniversaire|edition remasterisee|version deluxe|version remasterisee)(?:\s+(?:edition|version))?(?:\s+\d{4})?$/;
+  let canonicalTitle = normalizedTitle;
+  let previousTitle = "";
+
+  while (canonicalTitle && canonicalTitle !== previousTitle) {
+    previousTitle = canonicalTitle;
+    canonicalTitle = canonicalTitle.replace(editionSuffix, "").trim();
+  }
+
+  return canonicalTitle || normalizedTitle;
 }
 
 function dedupeArtistAlbums(albums: DeezerAlbumRaw[]): DeezerAlbumRaw[] {
@@ -221,18 +232,27 @@ async function getRecentDeezerReleases(
   ];
   const releaseCounts = new Map<string, number>();
   const seenAlbumIds = new Set<string>();
+  const seenArtistIds = new Set<string>();
 
   return mappedCandidates
     .sort((a, b) =>
-      b.popularity - a.popularity ||
-      (b.releaseDate ?? "").localeCompare(a.releaseDate ?? ""),
+      (b.releaseDate ?? "").localeCompare(a.releaseDate ?? "") ||
+      b.popularity - a.popularity,
     )
     .filter((album) => {
-      if (seenAlbumIds.has(album.id)) return false;
-      seenAlbumIds.add(album.id);
+      if (
+        seenAlbumIds.has(album.id) ||
+        (album.artistId !== "0" && seenArtistIds.has(album.artistId))
+      ) {
+        return false;
+      }
+
       const genre = album.genre ?? "Autres";
       const count = releaseCounts.get(genre) ?? 0;
       if (count >= 15) return false;
+
+      seenAlbumIds.add(album.id);
+      if (album.artistId !== "0") seenArtistIds.add(album.artistId);
       releaseCounts.set(genre, count + 1);
       return true;
     });
