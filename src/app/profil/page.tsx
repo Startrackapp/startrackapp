@@ -250,6 +250,7 @@ export default function ProfilPage() {
                         key={album.id}
                         album={album}
                         variant="minimal"
+                        showCompletedBadge={false}
                       />
                     ) : (
                       <Link

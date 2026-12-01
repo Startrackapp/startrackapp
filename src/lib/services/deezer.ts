@@ -113,56 +113,34 @@ async function getRecentDeezerReleases(): Promise<AlbumSummary[]> {
       ),
     })),
   );
-  const artistSources = new Map<
-    number,
-    { artist: DeezerArtistRaw; genres: string[] }
-  >();
-
-  for (const { genre, chart } of charts) {
-    const artists = new Map<number, DeezerArtistRaw>();
-    for (const track of chart.tracks?.data ?? []) {
-      if (!track.artist || artists.has(track.artist.id)) continue;
-      artists.set(track.artist.id, track.artist);
-      if (artists.size === 4) break;
-    }
-
-    for (const artist of artists.values()) {
-      const source = artistSources.get(artist.id);
-      if (source) {
-        if (!source.genres.includes(genre.name)) source.genres.push(genre.name);
-      } else {
-        artistSources.set(artist.id, { artist, genres: [genre.name] });
-      }
-    }
-  }
 
   const today = new Date();
   const releaseWindowStart = new Date(today);
   releaseWindowStart.setUTCDate(releaseWindowStart.getUTCDate() - 180);
   const earliestReleaseDate = releaseWindowStart.toISOString().slice(0, 10);
   const latestReleaseDate = today.toISOString().slice(0, 10);
-  const artistAlbums = await Promise.all(
-    Array.from(artistSources.values()).map(async (source) => ({
-      source,
-      albums: await fetchDeezer<{ data?: DeezerAlbumRaw[] }>(
-        `/artist/${source.artist.id}/albums?limit=50`,
-      ),
-    })),
-  );
 
-  const candidates = artistAlbums.flatMap(({ source, albums }) =>
-    (albums.data ?? [])
+  const candidates = charts.flatMap(({ genre, chart }) =>
+    (chart.tracks?.data ?? [])
+      .filter((track) => Boolean(track.album))
+      .map((track) => {
+        if (!track.album) return null;
+        const album = mapAlbum(track.album, track.artist);
+        return {
+          ...album,
+          genre: album.genre ?? genre.name,
+        };
+      })
+      .filter(
+        (album): album is AlbumSummary & { genre: string } =>
+          album !== null,
+      )
       .filter(
         (album) =>
-          album.release_date &&
-          album.release_date >= earliestReleaseDate &&
-          album.release_date <= latestReleaseDate,
-      )
-      .map((raw) => {
-        const album = mapAlbum(raw, source.artist);
-        const genre = album.genre ?? source.genres[0];
-        return { ...album, genre };
-      }),
+          album.releaseDate &&
+          album.releaseDate >= earliestReleaseDate &&
+          album.releaseDate <= latestReleaseDate,
+      ),
   );
   const releaseCounts = new Map<string, number>();
   const seenAlbumIds = new Set<string>();

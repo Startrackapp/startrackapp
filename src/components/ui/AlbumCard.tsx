@@ -11,6 +11,7 @@ interface AlbumCardProps {
   variant?: "default" | "hero" | "minimal" | "poster";
   badgeText?: string;
   badgeRating?: number;
+  showCompletedBadge?: boolean;
 }
 
 export function AlbumCard({
@@ -18,11 +19,11 @@ export function AlbumCard({
   variant = "default",
   badgeText,
   badgeRating,
+  showCompletedBadge = true,
 }: AlbumCardProps) {
   const { trackedAlbums } = useStartrack();
   const tracked = trackedAlbums[album.id];
   const isCompleted = tracked?.status === "completed";
-  const isStarted = tracked?.status === "started";
 
   /* ── HERO ──────────────────────────────────────────────── */
   if (variant === "hero") {
@@ -143,7 +144,7 @@ export function AlbumCard({
             alt={album.title}
             imageClassName="group-hover:scale-105"
           />
-          {isCompleted && (
+          {showCompletedBadge && isCompleted && (
             <span
               className="absolute top-1.5 right-1.5 w-5 h-5 flex items-center justify-center text-[10px]"
               style={{
@@ -153,19 +154,6 @@ export function AlbumCard({
               }}
             >
               <img src="/icons/check.svg" alt="" width="13" height="10" />
-            </span>
-          )}
-          {isStarted && !isCompleted && (
-            <span
-              className="absolute top-1.5 right-1.5 w-5 h-5 flex items-center justify-center text-[10px]"
-              style={{
-                borderRadius: "999px",
-                backgroundColor: "rgba(34,34,34,0.8)",
-                color: "var(--color-text-main)",
-                border: "1px solid var(--color-text-main)",
-              }}
-            >
-              •
             </span>
           )}
         </div>

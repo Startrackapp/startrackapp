@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { AlbumDetail } from "@/types/startrack";
 import { useStartrack } from "@/lib/store";
 import { ReviewModal } from "./ReviewModal";
@@ -101,6 +102,7 @@ function extractAlbumPalette(image: HTMLImageElement): AlbumPalette {
 }
 
 export function AlbumDetailView({ album }: { album: AlbumDetail }) {
+  const router = useRouter();
   const {
     trackedAlbums,
     listenlist,
@@ -223,8 +225,9 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
           </div>
         )}
         <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-bg-dark/35 to-bg-dark" />
-        <Link
-          href="/"
+        <button
+          type="button"
+          onClick={() => router.back()}
           aria-label="Retour"
           className="glass-circle absolute left-5 top-5 flex h-9 w-9 items-center justify-center rounded-full text-bg-light"
         >
@@ -235,7 +238,7 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
             height="16"
             className="rotate-180"
           />
-        </Link>
+        </button>
         <h1 className="absolute inset-x-5 bottom-0 text-center font-display text-[32px] leading-tight text-bg-light">
           {album.title}
         </h1>
@@ -275,9 +278,18 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
             aria-pressed={isCompleted}
             className={`glass-circle flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
               isCompleted
-                ? "border-bg-light/60 bg-bg-light/20 text-bg-light"
+                ? "border-transparent"
                 : "text-bg-light"
             }`}
+            style={
+              isCompleted
+                ? {
+                    borderColor: albumPalette.background,
+                    backgroundColor: albumPalette.background,
+                    color: albumPalette.foreground,
+                  }
+                : undefined
+            }
           >
             <CheckIcon />
           </button>
@@ -300,13 +312,18 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
                 : "Ajouter à la Listenlist"
             }
             aria-pressed={inListenlist}
-            className={`glass-circle flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+            className="glass-circle flex h-10 w-10 items-center justify-center rounded-full text-bg-light transition-colors"
+            style={
               inListenlist
-                ? "border-text-main bg-text-main/20 text-bg-light"
-                : "text-bg-light"
-            }`}
+                ? {
+                    borderColor: albumPalette.background,
+                    backgroundColor: albumPalette.background,
+                    color: albumPalette.foreground,
+                  }
+                : undefined
+            }
           >
-            <img src="/icons/wishlist.svg" alt="" width="14" height="17" />
+            <WishlistIcon />
           </button>
 
           <button
@@ -325,7 +342,7 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
                 <span className="h-4 w-1 rounded-sm bg-current" />
               </span>
             ) : (
-              <img src="/icons/play.svg" alt="" width="14" height="17" />
+              <PlayIcon />
             )}
           </button>
 
@@ -536,6 +553,42 @@ function ShareIcon() {
       <circle cx="4" cy="11" r="3" />
       <circle cx="16" cy="18" r="3" />
       <path d="m6.6 9.5 6.8-4M6.6 12.5l6.8 4" />
+    </svg>
+  );
+}
+
+function WishlistIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="14"
+      height="17"
+      viewBox="0 0 14 17"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M13 16V2.67C13 1.75 12.23 1 11.29 1H2.71C1.77 1 1 1.75 1 2.67V16L7 13.08 13 16Z" />
+    </svg>
+  );
+}
+
+function PlayIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="14"
+      height="17"
+      viewBox="0 0 14 17"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M1 1 13 8.5 1 16V1Z" />
     </svg>
   );
 }
