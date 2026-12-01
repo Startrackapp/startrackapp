@@ -140,7 +140,7 @@ function SearchArtistCard({ artist }: { artist: ArtistSummary }) {
 }
 
 export default function RecherchePage() {
-  const { profile, reviews, seedFromCatalog } = useStartrack();
+  const { friends, reviews, seedFromCatalog } = useStartrack();
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [searchError, setSearchError] = useState("");
@@ -235,8 +235,9 @@ export default function RecherchePage() {
     };
   }, [query]);
 
+  const friendHandles = new Set(friends.map((friend) => friend.handle));
   const friendReviews = reviews
-    .filter((review) => review.authorHandle !== profile.handle)
+    .filter((review) => friendHandles.has(review.authorHandle))
     .slice(0, 3);
   const recommended =
     discovery.recommended.length > 0
@@ -315,20 +316,19 @@ export default function RecherchePage() {
               </div>
             </section>
 
-            <section className="space-y-2">
-              <SearchSectionTitle href="/activite">Albums de mes amis</SearchSectionTitle>
-              <div className="grid grid-cols-3 gap-[5px]">
-                {Array.from(
-                  { length: Math.max(friendReviews.length, 3) },
-                  (_, index) => friendReviews[index] ?? null,
-                ).map((review, index) => (
-                  <FriendActivityAlbumCard
-                    key={review?.id ?? `friend-album-placeholder-${index}`}
-                    review={review}
-                  />
-                ))}
-              </div>
-            </section>
+            {friendReviews.length > 0 && (
+              <section className="space-y-2">
+                <SearchSectionTitle href="/activite">Albums de mes amis</SearchSectionTitle>
+                <div className="grid grid-cols-3 gap-[5px]">
+                  {friendReviews.map((review) => (
+                    <FriendActivityAlbumCard
+                      key={review.id}
+                      review={review}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
         ) : (
           <div className="space-y-5">

@@ -44,6 +44,11 @@ interface DeezerAlbumRaw {
   };
 }
 
+interface DeezerChartTrackRaw {
+  album?: DeezerAlbumRaw;
+  artist?: DeezerArtistRaw;
+}
+
 function mapAlbum(raw: DeezerAlbumRaw, fallbackArtist?: DeezerArtistRaw): AlbumSummary {
   const artist = raw.artist ?? fallbackArtist;
   return {
@@ -93,6 +98,7 @@ export async function getHomeCatalog(): Promise<{
     fetchDeezer<{
       albums?: { data?: DeezerAlbumRaw[] };
       artists?: { data?: DeezerArtistRaw[] };
+      tracks?: { data?: DeezerChartTrackRaw[] };
     }>("/chart/0?limit=24"),
     fetchDeezer<{ data?: DeezerAlbumRaw[] }>("/editorial/0/releases?limit=18").catch(
       () => ({ data: [] as DeezerAlbumRaw[] })
@@ -102,9 +108,17 @@ export async function getHomeCatalog(): Promise<{
   const chartAlbums = (chartRes.albums?.data ?? []).map((a) => mapAlbum(a));
   const editorialReleases = (releasesRes.data ?? []).map((a) => mapAlbum(a));
 
-  const newReleases =
-    editorialReleases.length >= 4 ? editorialReleases : chartAlbums.slice(0, 12);
-  const trending = chartAlbums.slice(0, 12);
+  const newReleases = editorialReleases;
+  const trending: AlbumSummary[] = [];
+  const seenTrendingAlbumIds = new Set<string>();
+  for (const track of chartRes.tracks?.data ?? []) {
+    if (!track.album) continue;
+    const album = mapAlbum(track.album, track.artist);
+    if (seenTrendingAlbumIds.has(album.id)) continue;
+    seenTrendingAlbumIds.add(album.id);
+    trending.push(album);
+    if (trending.length === 12) break;
+  }
   const recommended =
     chartAlbums.length > 6
       ? chartAlbums.slice(6, 15)

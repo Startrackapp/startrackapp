@@ -42,7 +42,7 @@ export default function OnboardingPage() {
           handle: `@${slug || "startracker"}-${userId?.slice(0, 8) ?? ""}`,
         });
       }
-      if (step === 3) {
+      if (step === 2) {
         await updateProfile({ topArtists: selectedArtists });
         await setOnboardingCompleted(true);
         router.replace("/");
@@ -84,19 +84,6 @@ export default function OnboardingPage() {
           </div>
         )}
         {step === 2 && (
-          <div className="space-y-7">
-            <h2 className="font-display text-[20px] leading-7 text-text-main">
-              Ajoute ta playlist pour plus de recommandations !
-            </h2>
-            <input
-              type="url"
-              placeholder="Lien de ta playlist"
-              aria-label="Lien de ta playlist"
-              className="h-10 w-full rounded-full bg-bg-light px-3 text-sm text-text-form outline-none placeholder:text-text-form/90"
-            />
-          </div>
-        )}
-        {step === 3 && (
           <div className="space-y-4">
             <h2 className="font-display text-[20px] leading-7 text-text-main">
               Choisis jusqu’à 2 artistes que tu aimes !
@@ -141,7 +128,7 @@ export default function OnboardingPage() {
             onClick={() => void advance()}
             className="flex h-10 items-center gap-1 rounded-full bg-action-main px-3.5 text-sm text-bg-light disabled:opacity-60"
           >
-            {saving ? "Enregistrement…" : step === 3 ? "Terminer" : "Suivant"}
+            {saving ? "Enregistrement…" : step === 2 ? "Terminer" : "Suivant"}
             <span aria-hidden="true" className="text-[22px] leading-none">›</span>
           </button>
         </div>

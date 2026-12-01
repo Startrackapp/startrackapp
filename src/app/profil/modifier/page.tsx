@@ -369,7 +369,7 @@ function ProfileColorField({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className="flex items-center justify-between gap-3 rounded-2xl border border-bg-light/10 bg-bg-dark/50 p-3">
       <div className="min-w-0">
         <label htmlFor={id} className="block text-sm font-medium text-bg-light">
           {label}
@@ -380,13 +380,24 @@ function ProfileColorField({
         <span className="font-mono text-[10px] uppercase text-bg-light/60">
           {value}
         </span>
-        <input
-          id={id}
-          type="color"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          className="h-10 w-12 cursor-pointer rounded-lg border border-bg-light/20 bg-transparent p-1"
-        />
+        <label
+          htmlFor={id}
+          className="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-bg-light/40 p-1 focus-within:ring-2 focus-within:ring-action-main"
+        >
+          <span
+            aria-hidden="true"
+            className="h-full w-full rounded-full border border-bg-light/20"
+            style={{ backgroundColor: value }}
+          />
+          <input
+            id={id}
+            type="color"
+            value={value}
+            aria-label={label}
+            onChange={(event) => onChange(event.target.value)}
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+          />
+        </label>
       </div>
     </div>
   );

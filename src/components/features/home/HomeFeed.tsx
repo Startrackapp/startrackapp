@@ -65,6 +65,7 @@ export function HomeFeed({
     seedFromCatalog,
     ready,
     followedArtists,
+    friends,
     trackedAlbums,
     listenlist,
     collection,
@@ -181,8 +182,9 @@ export function HomeFeed({
 
   const heroAlbum = newReleases[0];
   const subNewReleases = newReleases.slice(1, 4);
+  const friendHandles = new Set(friends.map((friend) => friend.handle));
   const friendReviews = reviews
-    .filter((review) => review.authorHandle !== profile.handle)
+    .filter((review) => friendHandles.has(review.authorHandle))
     .slice(0, 3);
 
   return (
@@ -243,23 +245,22 @@ export function HomeFeed({
         </div>
       </section>
 
-      <section className="space-y-1.5">
-        <SectionTitle href="/activite">Activité de mes amis</SectionTitle>
-        <div className="grid grid-cols-3 gap-[5px]">
-          {Array.from(
-            { length: Math.max(friendReviews.length, 3) },
-            (_, index) => friendReviews[index] ?? null,
-          ).map((review, index) => (
-            <FriendActivityAlbumCard
-              key={review?.id ?? `friend-placeholder-${index}`}
-              review={review}
-            />
-          ))}
-        </div>
-      </section>
+      {friendReviews.length > 0 && (
+        <section className="space-y-1.5">
+          <SectionTitle href="/activite">Activité de mes amis</SectionTitle>
+          <div className="grid grid-cols-3 gap-[5px]">
+            {friendReviews.map((review) => (
+              <FriendActivityAlbumCard
+                key={review.id}
+                review={review}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="space-y-2.5 pb-4">
-        <SectionTitle>Tendances du moment</SectionTitle>
+        <SectionTitle>Tendances mondiales</SectionTitle>
         <div className="grid grid-cols-3 gap-[5px]">
           {withPlaceholders(trending.slice(0, 6), 6).map((album, index) => (
             <HomeAlbumCard
