@@ -9,7 +9,6 @@ async function HomeContent() {
   return (
     <HomeFeed
       newReleases={catalog.newReleases}
-      recommended={catalog.recommended}
       trending={catalog.trending}
       topArtists={catalog.topArtists}
     />

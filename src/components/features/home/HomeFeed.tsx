@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import type { AlbumSummary, ArtistSummary } from "@/types/startrack";
 import { useStartrack } from "@/lib/store";
@@ -9,7 +9,6 @@ import { ImagePlaceholder } from "@/components/ui/ImagePlaceholder";
 
 interface HomeFeedProps {
   newReleases: AlbumSummary[];
-  recommended: AlbumSummary[];
   trending: AlbumSummary[];
   topArtists: ArtistSummary[];
 }
@@ -57,15 +56,128 @@ function SectionTitle({
 
 export function HomeFeed({
   newReleases,
-  recommended,
   trending,
   topArtists,
 }: HomeFeedProps) {
-  const { profile, reviews, seedFromCatalog } = useStartrack();
+  const {
+    profile,
+    reviews,
+    seedFromCatalog,
+    ready,
+    followedArtists,
+    trackedAlbums,
+    listenlist,
+    collection,
+  } = useStartrack();
+  const [recommendedAlbums, setRecommendedAlbums] = useState<AlbumSummary[]>([]);
+  const [recommendationsLoading, setRecommendationsLoading] = useState(true);
+  const [recommendationsError, setRecommendationsError] = useState("");
+
+  const { artistIds, excludedAlbumIds } = useMemo(() => {
+    const ownReviews = reviews.filter(
+      (review) => review.authorHandle === profile.handle,
+    );
+    const trackedEntries = Object.values(trackedAlbums).sort((a, b) =>
+      b.updatedAt.localeCompare(a.updatedAt),
+    );
+    const savedAlbums = [
+      ...(profile.topAlbums ?? []),
+      ...trackedEntries.map((entry) => entry.album),
+      ...listenlist,
+      ...collection.map((entry) => entry.album),
+      ...ownReviews.map((review) => review.album),
+    ];
+    const albumsThatReflectTaste = [
+      ...(profile.topAlbums ?? []),
+      ...trackedEntries
+        .filter((entry) => entry.status !== "dropped")
+        .map((entry) => entry.album),
+      ...listenlist,
+      ...collection.map((entry) => entry.album),
+      ...ownReviews
+        .filter((review) => review.rating >= 4)
+        .map((review) => review.album),
+    ];
+    const albumArtistIds = albumsThatReflectTaste.map((album) => album.artistId);
+    const sourceArtistIds = [
+      ...(profile.topArtists ?? []).map((artist) => artist.id),
+      ...albumArtistIds.slice(0, 3),
+      ...followedArtists.map((artist) => artist.id),
+      ...albumArtistIds.slice(3),
+    ];
+
+    return {
+      artistIds: Array.from(
+        new Set(
+          sourceArtistIds.filter(
+            (id) => /^\d{1,15}$/.test(id) && Number(id) > 0,
+          ),
+        ),
+      ).slice(0, 6),
+      excludedAlbumIds: Array.from(
+        new Set(
+          savedAlbums
+            .map((album) => album.id)
+            .filter((id) => /^\d{1,15}$/.test(id)),
+        ),
+      ).slice(0, 250),
+    };
+  }, [collection, followedArtists, listenlist, profile, reviews, trackedAlbums]);
 
   useEffect(() => {
     seedFromCatalog([...newReleases, ...trending], topArtists);
   }, [newReleases, trending, topArtists, seedFromCatalog]);
+
+  useEffect(() => {
+    if (!ready) return;
+
+    const controller = new AbortController();
+    const loadRecommendations = async () => {
+      if (artistIds.length === 0) {
+        setRecommendedAlbums([]);
+        setRecommendationsError("");
+        setRecommendationsLoading(false);
+        return;
+      }
+
+      setRecommendationsLoading(true);
+      setRecommendationsError("");
+      try {
+        const response = await fetch("/api/deezer/recommendations", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ artistIds, excludedAlbumIds }),
+          signal: controller.signal,
+        });
+        const data = (await response.json()) as {
+          albums?: AlbumSummary[];
+          error?: string;
+        };
+        if (!response.ok || data.error) {
+          throw new Error(
+            data.error ?? "Impossible de charger tes recommandations.",
+          );
+        }
+        if (!Array.isArray(data.albums)) {
+          throw new Error("La réponse des recommandations est invalide.");
+        }
+        setRecommendedAlbums(data.albums);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setRecommendedAlbums([]);
+        setRecommendationsError(
+          error instanceof Error
+            ? error.message
+            : "Impossible de charger tes recommandations.",
+        );
+      } finally {
+        if (!controller.signal.aborted) setRecommendationsLoading(false);
+      }
+    };
+
+    void loadRecommendations();
+    return () => controller.abort();
+  }, [artistIds, excludedAlbumIds, ready]);
 
   const heroAlbum = newReleases[0];
   const subNewReleases = newReleases.slice(1, 4);
@@ -92,15 +204,42 @@ export function HomeFeed({
 
       <section className="space-y-2.5">
         <SectionTitle>Recommandé pour moi</SectionTitle>
-        <div className="grid grid-cols-3 gap-[5px]">
-          {withPlaceholders(recommended.slice(0, 3), 3).map((album, index) => (
-            <HomeAlbumCard
-              key={album?.id ?? `recommended-placeholder-${index}`}
-              album={album}
-              size="square"
-              details="below"
-            />
-          ))}
+        <div>
+          {!ready || recommendationsLoading ? (
+            <div
+              role="status"
+              aria-label="Chargement des recommandations"
+              className="grid grid-cols-3 gap-[5px]"
+            >
+              {Array.from({ length: 3 }, (_, index) => (
+                <div
+                  key={`recommendation-loading-${index}`}
+                  className="aspect-square animate-pulse rounded-[28px] bg-white/10"
+                />
+              ))}
+            </div>
+          ) : recommendationsError ? (
+            <p role="alert" className="rounded-2xl bg-action-error/10 p-3 text-xs text-action-error">
+              {recommendationsError}
+            </p>
+          ) : recommendedAlbums.length > 0 ? (
+            <div className="grid grid-cols-3 gap-[5px]">
+              {recommendedAlbums.slice(0, 3).map((album) => (
+                <HomeAlbumCard
+                  key={album.id}
+                  album={album}
+                  size="square"
+                  details="below"
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="rounded-2xl bg-white/5 p-3 text-xs text-bg-light/70">
+              {artistIds.length === 0
+                ? "Ajoute des artistes favoris ou des albums à ta collection pour recevoir des recommandations adaptées à tes goûts."
+                : "Aucune nouvelle recommandation pour le moment. Ajoute d’autres artistes ou albums à ta collection."}
+            </p>
+          )}
         </div>
       </section>
 

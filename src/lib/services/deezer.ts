@@ -133,6 +133,61 @@ export async function searchDeezerCatalog(query: string): Promise<{
   };
 }
 
+export async function getPersonalizedRecommendations(
+  artistIds: string[],
+  excludedAlbumIds: string[],
+): Promise<AlbumSummary[]> {
+  const seedArtistIds = Array.from(
+    new Set(artistIds.filter((id) => /^\d{1,15}$/.test(id) && Number(id) > 0)),
+  ).slice(0, 6);
+  if (seedArtistIds.length === 0) return [];
+
+  const excludedIds = new Set(
+    excludedAlbumIds.filter((id) => /^\d{1,15}$/.test(id)).slice(0, 250),
+  );
+  const relatedResponses = await Promise.all(
+    seedArtistIds.map((id) =>
+      fetchDeezer<{ data?: DeezerArtistRaw[] }>(
+        `/artist/${id}/related?limit=4`,
+      ),
+    ),
+  );
+
+  const relatedArtists: DeezerArtistRaw[] = [];
+  const seenArtistIds = new Set(seedArtistIds);
+  for (const artist of relatedResponses.flatMap((response) => response.data ?? [])) {
+    const id = String(artist.id);
+    if (seenArtistIds.has(id)) continue;
+    seenArtistIds.add(id);
+    relatedArtists.push(artist);
+    if (relatedArtists.length === 8) break;
+  }
+  if (relatedArtists.length === 0) return [];
+
+  const albumLists = await Promise.all(
+    relatedArtists.map(async (artist) => {
+      const response = await fetchDeezer<{ data?: DeezerAlbumRaw[] }>(
+        `/artist/${artist.id}/albums?limit=10`,
+      );
+      return (response.data ?? []).map((album) => mapAlbum(album, artist));
+    }),
+  );
+
+  const recommendations: AlbumSummary[] = [];
+  const seenAlbumIds = new Set(excludedIds);
+  for (let albumIndex = 0; albumIndex < 10 && recommendations.length < 12; albumIndex += 1) {
+    for (const albums of albumLists) {
+      const album = albums[albumIndex];
+      if (!album || seenAlbumIds.has(album.id)) continue;
+      seenAlbumIds.add(album.id);
+      recommendations.push(album);
+      if (recommendations.length === 12) break;
+    }
+  }
+
+  return recommendations;
+}
+
 export async function getDeezerAlbum(id: string): Promise<AlbumDetail> {
   const raw = await fetchDeezer<DeezerAlbumRaw>(`/album/${encodeURIComponent(id)}`);
   const base = mapAlbum(raw);
