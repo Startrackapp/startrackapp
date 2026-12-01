@@ -26,13 +26,15 @@ async function NouveautesContent() {
   const genreSections = [
     ...NEW_RELEASE_GENRES.map((genre) => ({
       title: genre.name,
-      albums: newReleases.filter((album) => album.genre === genre.name),
+      albums: newReleases
+        .filter((album) => album.genre === genre.name)
+        .slice(0, 3),
     })),
     {
       title: "Autres",
       albums: newReleases.filter(
         (album) => !album.genre || !knownGenres.has(album.genre),
-      ),
+      ).slice(0, 3),
     },
   ].filter((section) => section.albums.length > 0);
 
