@@ -116,6 +116,7 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
     setAlbumStatus,
     toggleCollection,
     toggleAlbumInList,
+    deleteReview,
   } = useStartrack();
 
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -123,6 +124,7 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
   const [shareOpen, setShareOpen] = useState(false);
   const [listPickerOpen, setListPickerOpen] = useState(false);
   const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
+  const [deleteReviewConfirm, setDeleteReviewConfirm] = useState<Review | null>(null);
   const [albumPalette, setAlbumPalette] = useState(DEFAULT_ALBUM_PALETTE);
   const [loadedCoverUrl, setLoadedCoverUrl] = useState<string | null>(null);
   const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null);
@@ -491,13 +493,24 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
                   <div className="flex items-center gap-2">
                     <RatingStars rating={review.rating} size={13} />
                     {review.authorHandle === profile.handle && (
-                      <button
-                        type="button"
-                        onClick={() => setEditingReview(review)}
-                        className="text-[10px] text-text-main hover:underline"
-                      >
-                        Modifier
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          aria-label={`Modifier l'avis sur ${album.title}`}
+                          onClick={() => setEditingReview(review)}
+                          className="glass-circle flex h-8 w-8 items-center justify-center rounded-full"
+                        >
+                          <img src="/icons/modif.svg" alt="" width="16" height="16" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Supprimer l'avis sur ${album.title}`}
+                          onClick={() => setDeleteReviewConfirm(review)}
+                          className="glass-circle flex h-8 w-8 items-center justify-center rounded-full"
+                        >
+                          <img src="/icons/poubelle.svg" alt="" width="15" height="17" />
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -528,6 +541,46 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
           }}
           review={editingReview ?? undefined}
         />
+      )}
+      {deleteReviewConfirm && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-review-title"
+          className="fixed inset-0 z-[90] flex items-end justify-center bg-black/50 p-4"
+          onClick={() => setDeleteReviewConfirm(null)}
+        >
+          <section
+            className="w-full max-w-md rounded-[28px] border border-stroke-default bg-bg-dark p-5"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="delete-review-title" className="font-display text-xl text-text-main">
+              Supprimer cet avis ?
+            </h2>
+            <p className="mt-2 text-sm text-bg-light/70">
+              Cette action supprimera définitivement ta note sur {album.title}.
+            </p>
+            <div className="mt-5 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteReviewConfirm(null)}
+                className="glass-circle h-11 flex-1 rounded-full text-sm"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  deleteReview(deleteReviewConfirm.id);
+                  setDeleteReviewConfirm(null);
+                }}
+                className="h-11 flex-1 rounded-full bg-action-error text-sm text-bg-light"
+              >
+                Supprimer
+              </button>
+            </div>
+          </section>
+        </div>
       )}
       <ShareModal
         album={album}

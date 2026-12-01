@@ -309,6 +309,55 @@ export async function getPersonalizedRecommendations(
   return recommendations;
 }
 
+export async function getPersonalizedNewReleases(
+  artistIds: string[],
+): Promise<AlbumSummary[]> {
+  const seedArtistIds = Array.from(
+    new Set(artistIds.filter((id) => /^\d{1,15}$/.test(id) && Number(id) > 0)),
+  ).slice(0, 6);
+  if (seedArtistIds.length === 0) return [];
+
+  const today = new Date();
+  const releaseWindowStart = new Date(today);
+  releaseWindowStart.setUTCDate(releaseWindowStart.getUTCDate() - 90);
+  const earliestReleaseDate = releaseWindowStart.toISOString().slice(0, 10);
+  const latestReleaseDate = today.toISOString().slice(0, 10);
+
+  const artistResponses = await Promise.all(
+    seedArtistIds.map(async (id) => {
+      const [artist, albums] = await Promise.all([
+        fetchDeezer<DeezerArtistRaw>(`/artist/${encodeURIComponent(id)}`),
+        fetchDeezer<{ data?: DeezerAlbumRaw[] }>(
+          `/artist/${encodeURIComponent(id)}/albums?limit=50`,
+        ),
+      ]);
+      return (albums.data ?? [])
+        .filter(
+          (album) =>
+            album.record_type !== "single" &&
+            album.release_date &&
+            album.release_date >= earliestReleaseDate &&
+            album.release_date <= latestReleaseDate,
+        )
+        .map((album) => mapAlbum(album, artist));
+    }),
+  );
+
+  const releases: AlbumSummary[] = [];
+  const seenAlbumIds = new Set<string>();
+  for (const artistAlbums of artistResponses) {
+    for (const album of artistAlbums) {
+      if (seenAlbumIds.has(album.id)) continue;
+      seenAlbumIds.add(album.id);
+      releases.push(album);
+    }
+  }
+
+  return releases.sort((a, b) =>
+    (b.releaseDate ?? "").localeCompare(a.releaseDate ?? ""),
+  );
+}
+
 export async function getDeezerAlbum(id: string): Promise<AlbumDetail> {
   const raw = await fetchDeezer<DeezerAlbumRaw>(`/album/${encodeURIComponent(id)}`);
   const base = mapAlbum(raw);

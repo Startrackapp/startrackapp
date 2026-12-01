@@ -74,6 +74,8 @@ export function HomeFeed({
   const [recommendedAlbums, setRecommendedAlbums] = useState<AlbumSummary[]>([]);
   const [recommendationsLoading, setRecommendationsLoading] = useState(true);
   const [recommendationsError, setRecommendationsError] = useState("");
+  const [personalizedReleases, setPersonalizedReleases] = useState<AlbumSummary[]>([]);
+  const [releasesLoading, setReleasesLoading] = useState(true);
 
   const { artistIds, excludedAlbumIds } = useMemo(() => {
     const ownReviews = reviews.filter(
@@ -181,8 +183,46 @@ export function HomeFeed({
     return () => controller.abort();
   }, [artistIds, excludedAlbumIds, ready]);
 
-  const heroAlbum = newReleases[0];
-  const subNewReleases = newReleases.slice(1, 4);
+  useEffect(() => {
+    if (!ready) return;
+
+    const controller = new AbortController();
+    const loadPersonalizedReleases = async () => {
+      if (artistIds.length === 0) {
+        setPersonalizedReleases([]);
+        setReleasesLoading(false);
+        return;
+      }
+
+      setReleasesLoading(true);
+      try {
+        const response = await fetch("/api/deezer/new-releases", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ artistIds }),
+          signal: controller.signal,
+        });
+        const data = (await response.json()) as {
+          albums?: AlbumSummary[];
+        };
+        setPersonalizedReleases(response.ok ? data.albums ?? [] : []);
+      } catch (error) {
+        if (!controller.signal.aborted) setPersonalizedReleases([]);
+      } finally {
+        if (!controller.signal.aborted) setReleasesLoading(false);
+      }
+    };
+
+    void loadPersonalizedReleases();
+    return () => controller.abort();
+  }, [artistIds, ready]);
+
+  const knownReleases =
+    artistIds.length > 0
+      ? personalizedReleases
+      : newReleases;
+  const heroAlbum = knownReleases[0];
+  const subNewReleases = knownReleases.slice(1, 4);
   const friendHandles = new Set(friends.map((friend) => friend.handle));
   const friendReviews = reviews
     .filter((review) => friendHandles.has(review.authorHandle))
@@ -192,7 +232,23 @@ export function HomeFeed({
     <div className="space-y-5">
       <section className="space-y-2.5">
         <SectionTitle href="/nouveautes">Nouveautés</SectionTitle>
-        {heroAlbum ? (
+        {!ready || releasesLoading ? (
+          <div
+            role="status"
+            aria-label="Chargement des nouveautés"
+            className="grid grid-cols-3 gap-[5px]"
+          >
+            <div className="col-span-3 h-[160px] animate-pulse rounded-[28px] bg-white/10" />
+            <div className="col-span-3 grid grid-cols-3 gap-[5px]">
+              {Array.from({ length: 3 }, (_, index) => (
+                <div
+                  key={`release-loading-${index}`}
+                  className="h-[160px] animate-pulse rounded-[28px] bg-white/10"
+                />
+              ))}
+            </div>
+          </div>
+        ) : heroAlbum ? (
           <HomeAlbumCard album={heroAlbum} size="wide" details="overlay" />
         ) : (
           <p className="rounded-2xl bg-white/5 p-3 text-xs text-bg-light/70">

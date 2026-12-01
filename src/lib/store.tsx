@@ -119,6 +119,7 @@ interface StartrackContextValue extends StartrackState {
       targetTrackTitle?: string | null;
     },
   ) => void;
+  deleteReview: (reviewId: string) => void;
   toggleCollection: (album: AlbumSummary, format: CollectionFormat) => void;
   createList: (title: string, bio: string) => CustomList;
   updateList: (id: string, title: string, bio: string) => void;
@@ -563,6 +564,35 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
     [supabase, userId],
   );
 
+  const deleteReview = useCallback(
+    (reviewId: string) => {
+      if (!supabase || !userId) {
+        setStoreError("Connecte-toi pour supprimer un avis.");
+        return;
+      }
+
+      void Promise.resolve(
+        supabase
+          .from("reviews")
+          .delete()
+          .eq("id", reviewId),
+      )
+        .then(({ error }) => {
+          if (error) throw error;
+          setState((prev) => ({
+            ...prev,
+            reviews: prev.reviews.filter((review) => review.id !== reviewId),
+          }));
+        })
+        .catch((error: unknown) => {
+          setStoreError(
+            error instanceof Error ? error.message : "Impossible de supprimer l’avis.",
+          );
+        });
+    },
+    [supabase, userId],
+  );
+
   const toggleCollection = useCallback(
     (album: AlbumSummary, format: CollectionFormat) => {
       setState((prev) => {
@@ -849,6 +879,7 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
         toggleFollowArtist,
         addReview,
         updateReview,
+        deleteReview,
         toggleCollection,
         createList,
         updateList,
