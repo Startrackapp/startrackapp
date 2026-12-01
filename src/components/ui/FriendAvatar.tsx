@@ -1,0 +1,33 @@
+import { DefaultAvatar } from "@/components/ui/DefaultAvatar";
+import type { Friend } from "@/types/startrack";
+
+export function FriendAvatar({
+  friend,
+  className = "",
+}: {
+  friend: Friend;
+  className?: string;
+}) {
+  if (friend.avatarUrl && !friend.avatarUrl.includes("api.dicebear.com")) {
+    return (
+      <img
+        src={friend.avatarUrl}
+        alt={friend.name}
+        className={className}
+      />
+    );
+  }
+
+  return (
+    <span
+      role="img"
+      aria-label={friend.name}
+      className={`inline-flex shrink-0 overflow-hidden rounded-full bg-black ${className}`}
+    >
+      <DefaultAvatar
+        handle={friend.handle}
+        className="h-full w-full object-cover"
+      />
+    </span>
+  );
+}

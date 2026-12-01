@@ -1,0 +1,293 @@
+@import "tailwindcss";
+
+/* ── Design tokens Startrack (Figma) ─────────────────────────── */
+:root {
+  --bg-light: #fff7de;
+  --bg-dark: #222222;
+  --app-background: #222222;
+  --app-backdrop: #161616;
+  --text-main: #ff7bb3;
+  --action-main: #ff7d26;
+  --stroke-default: #ffdbea;
+  --stroke-grey: #c1c7cd;
+  --action-error: #da1e28;
+  --action-disabled: #f2f4f8;
+  --text-form: #697077;
+  --radius-base: 30px;
+  --radius-full: 999px;
+}
+
+:root[data-theme="light"] {
+  --bg-light: #222222;
+  --bg-dark: #fff7de;
+  --app-background: #fff7de;
+  --app-backdrop: #e8e1cd;
+  --color-bg-light: #222222;
+  --color-bg-dark: #fff7de;
+  --color-surface: #f4ecd5;
+  --color-surface-2: #e8e0ca;
+  --color-stroke-default: #d0c7ae;
+  --color-stroke-grey: #938c7c;
+}
+
+/* ── Tailwind v4 theme — valeurs hex directes (pas de var()) ─── */
+@theme {
+  --color-bg-light: #fff7de;
+  --color-bg-dark: #222222;
+  --color-text-main: #ff7bb3;
+  --color-action-main: #ff7d26;
+  --color-stroke-default: #ffdbea;
+  --color-stroke-grey: #c1c7cd;
+  --color-action-error: #da1e28;
+  --color-action-disabled: #f2f4f8;
+  --color-text-form: #697077;
+  --color-surface: #2f2f2f;
+  --color-surface-2: #3a3a3a;
+
+  --font-family-display: var(--font-spicy-rice), serif;
+  --font-family-sans: var(--font-varela), sans-serif;
+
+  --radius-base: 30px;
+  --radius-full: 999px;
+}
+
+body {
+  background-color: var(--app-backdrop);
+  color: var(--color-bg-light);
+  font-family: var(--font-varela), sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+html,
+body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+}
+
+:root[data-theme="light"] [class~="bg-[#222]"],
+:root[data-theme="light"] [class~="bg-[#222222]"] {
+  background-color: var(--color-bg-light) !important;
+}
+
+:root[data-theme="light"] [class~="bg-[#2f2f2f]"] {
+  background-color: var(--color-surface) !important;
+}
+
+:root[data-theme="light"] [class~="bg-[#3a3a3a]"] {
+  background-color: var(--color-surface-2) !important;
+}
+
+:root[data-theme="light"] [class~="bg-[#161616]"] {
+  background-color: var(--app-backdrop) !important;
+}
+
+/* Tailwind v4 : font-display → font-family-display */
+.font-display {
+  font-family: var(--font-spicy-rice), serif;
+}
+
+/* Gradient texte Startrack */
+.startrack-gradient-text {
+  background: linear-gradient(90deg, #ff7d26 0%, #ff7bb3 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Cercle glass (bouton cloche, etc.) */
+.glass-circle {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.08) 42%,
+    rgba(255, 123, 179, 0.08) 100%
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 247, 222, 0.38);
+}
+
+:root[data-theme="light"] .glass-circle,
+:root[data-theme="light"] .glass-surface {
+  border-color: rgba(34, 34, 34, 0.14);
+  background: linear-gradient(
+    140deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(255, 255, 255, 0.64) 48%,
+    rgba(34, 34, 34, 0.035) 100%
+  );
+}
+
+.glass-surface {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid rgba(255, 247, 222, 0.34);
+  background:
+    linear-gradient(
+      140deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.075) 48%,
+      rgba(255, 123, 179, 0.09) 100%
+    );
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  backdrop-filter: blur(24px) saturate(185%);
+}
+
+.glass-surface::before {
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.2),
+    transparent 38%,
+    transparent 72%,
+    rgba(255, 123, 179, 0.08)
+  );
+  content: "";
+  pointer-events: none;
+}
+
+.glass-surface > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Bottom navigation liquid glass */
+.glass-pill-nav {
+  position: fixed;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 32px;
+  background: radial-gradient(
+    ellipse 130% 90% at 50% 0%,
+    rgba(10, 12, 20, 0.63) 0%,
+    rgba(10, 12, 20, 0.55) 45%,
+    rgba(10, 12, 20, 0.5) 100%
+  );
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    0 20px 58px -15px rgba(0, 0, 0, 0.312),
+    0 1px 2px rgba(0, 0, 0, 0.156),
+    inset 0 0 16px rgba(255, 255, 255, 0.04),
+    inset 0 4px 8px -4px rgba(0, 0, 0, 0.22),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.28),
+    inset 0 1px 1px rgba(255, 255, 255, 0.096),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.063);
+  color: var(--color-bg-light);
+}
+
+:root[data-theme="light"] .glass-pill-nav {
+  border: 1px solid rgba(34, 34, 34, 0.14);
+  background: radial-gradient(
+    ellipse 130% 90% at 50% 0%,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(255, 255, 255, 0.86) 45%,
+    rgba(255, 247, 222, 0.9) 100%
+  );
+  box-shadow:
+    0 12px 32px -15px rgba(34, 34, 34, 0.2),
+    0 1px 2px rgba(34, 34, 34, 0.08),
+    inset 0 0 16px rgba(255, 255, 255, 0.58),
+    inset 0 1px 1px rgba(255, 255, 255, 0.72);
+  color: #222222;
+}
+
+:root[data-theme="light"] .glass-pill-nav > a > img {
+  filter: invert(1);
+}
+
+.glass-pill-nav::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    ellipse 110% 65% at 50% -15%,
+    rgba(255, 255, 255, 0.121) 0%,
+    rgba(255, 255, 255, 0) 70%
+  );
+  opacity: 0.55;
+  mix-blend-mode: screen;
+  content: "";
+  pointer-events: none;
+  z-index: 1;
+}
+
+.glass-pill-nav::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.096),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+  content: "";
+  pointer-events: none;
+  z-index: 1;
+}
+
+:root[data-theme="light"] .glass-pill-nav::after {
+  box-shadow:
+    inset 0 0 0 0.5px rgba(34, 34, 34, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(34, 34, 34, 0.035);
+}
+
+.glass-pill-nav > * {
+  position: relative;
+  z-index: 2;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-pill-nav {
+    background: rgb(10, 12, 20);
+  }
+}
+
+/* Scrollbar cachée */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Section header avec flèche */
+.section-title {
+  font-family: var(--font-spicy-rice), serif;
+  font-size: 22px;
+  line-height: 1.1;
+  color: #ff7bb3;
+}
+
+/* Badge état album */
+.album-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+/* Barre de progression artiste */
+.artist-progress-track {
+  background: rgba(255, 247, 222, 0.15);
+  border-radius: 999px;
+  overflow: hidden;
+  height: 6px;
+}
+.artist-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff7d26, #ff7bb3);
+  transition: width 0.6s ease;
+}
