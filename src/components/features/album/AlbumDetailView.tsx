@@ -138,7 +138,6 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
     (item) => item.album.id === album.id && item.format === "cd",
   );
   const albumReviews = reviews.filter((review) => review.album.id === album.id);
-  const firstPlayable = album.tracks.find((track) => track.previewUrl);
   const coverUrl = album.coverXlUrl || album.coverUrl;
 
   useEffect(() => {
@@ -328,26 +327,6 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
 
           <button
             type="button"
-            onClick={() =>
-              firstPlayable &&
-              handlePlayPreview(firstPlayable.id, firstPlayable.previewUrl)
-            }
-            disabled={!firstPlayable}
-            aria-label="Écouter un extrait"
-            className="glass-circle flex h-10 w-10 items-center justify-center rounded-full text-bg-light transition-colors hover:border-action-main disabled:opacity-35"
-          >
-            {playingTrackId ? (
-              <span aria-hidden="true" className="flex gap-1">
-                <span className="h-4 w-1 rounded-sm bg-current" />
-                <span className="h-4 w-1 rounded-sm bg-current" />
-              </span>
-            ) : (
-              <PlayIcon />
-            )}
-          </button>
-
-          <button
-            type="button"
             onClick={() => setShareOpen(true)}
             aria-label="Partager l'album"
             className="glass-circle flex h-10 w-10 items-center justify-center rounded-full text-bg-light transition-colors hover:border-action-main"
@@ -492,9 +471,10 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
                   <RatingStars rating={review.rating} size={13} />
                 </div>
                 {review.targetTrackTitle && (
-                  <p className="text-[11px] text-text-main">
-                    ♫ {review.targetTrackTitle}
-                  </p>
+                  <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-text-main/35 bg-text-main/10 px-2.5 py-1 text-[11px] text-text-main">
+                    <span aria-hidden="true">♫</span>
+                    <span className="truncate">{review.targetTrackTitle}</span>
+                  </span>
                 )}
                 <p className="text-xs text-bg-light/80">{review.comment}</p>
               </div>
@@ -571,24 +551,6 @@ function WishlistIcon() {
       strokeLinejoin="round"
     >
       <path d="M13 16V2.67C13 1.75 12.23 1 11.29 1H2.71C1.77 1 1 1.75 1 2.67V16L7 13.08 13 16Z" />
-    </svg>
-  );
-}
-
-function PlayIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="14"
-      height="17"
-      viewBox="0 0 14 17"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M1 1 13 8.5 1 16V1Z" />
     </svg>
   );
 }

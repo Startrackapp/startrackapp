@@ -121,7 +121,7 @@ function FriendActivityReview({ review }: { review: Review }) {
             </div>
             <span className="inline-flex shrink-0 items-center gap-1 text-[10px] text-bg-light">
               <span className="text-[14px] leading-none text-[#f3d529]">★</span>
-              {review.rating.toFixed(1)}
+              {Math.round(review.rating * 2)}/10
             </span>
           </div>
           {review.comment ? (

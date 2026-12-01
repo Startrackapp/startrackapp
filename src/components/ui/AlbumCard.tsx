@@ -66,7 +66,7 @@ export function AlbumCard({
               {badgeRating !== undefined && (
                 <span className="inline-flex items-center gap-0.5">
                   <StarIcon filled size={11} />
-                  {badgeRating}
+                  {Math.round(badgeRating * 2)}/10
                 </span>
               )}
             </span>
@@ -197,7 +197,7 @@ export function AlbumCard({
             {badgeRating !== undefined && (
               <span className="inline-flex items-center gap-0.5">
                 <StarIcon filled size={10} />
-                {badgeRating}
+                {Math.round(badgeRating * 2)}/10
               </span>
             )}
           </span>

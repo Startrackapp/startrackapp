@@ -23,7 +23,7 @@ export function FriendActivityAlbumCard({
         <div className="absolute inset-x-2 bottom-2 flex items-center justify-between">
           <span className="inline-flex items-center gap-1 rounded-full bg-bg-dark/75 px-1.5 py-0.5 text-[10px] text-bg-light">
             <span className="text-[#f3d529]">★</span>
-            {review.rating.toFixed(1)}
+            {Math.round(review.rating * 2)}/10
           </span>
           <span className="h-6 w-6 overflow-hidden rounded-full border border-bg-dark">
             <DefaultAvatar

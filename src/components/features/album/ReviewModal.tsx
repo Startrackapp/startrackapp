@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { AlbumSummary, Review, Track } from "@/types/startrack";
 import { useStartrack } from "@/lib/store";
-import { RatingStars } from "@/components/ui/RatingStars";
+import { StarIcon } from "@/components/ui/RatingStars";
 
 const AVAILABLE_TAGS = ["Chef-d'œuvre", "En boucle", "Chill", "Émouvant", "Énergie"];
 
@@ -23,7 +23,7 @@ export function ReviewModal({
   review,
 }: ReviewModalProps) {
   const { addReview, updateReview } = useStartrack();
-  const [rating, setRating] = useState(review?.rating ?? 5);
+  const [rating, setRating] = useState(review?.rating ?? 2.5);
   const [comment, setComment] = useState(review?.comment ?? "");
   const [selectedTrack, setSelectedTrack] = useState(
     review?.targetTrackTitle ?? "",
@@ -87,9 +87,22 @@ export function ReviewModal({
           </button>
         </div>
 
-        <div className="flex items-center justify-center py-1">
-          <RatingStars rating={rating} onRatingChange={setRating} size={28} />
-        </div>
+        <label className="flex flex-col items-center gap-3 py-1">
+          <span className="inline-flex items-center gap-2 text-lg text-bg-light">
+            <StarIcon filled size={24} />
+            {Math.round(rating * 2)}/10
+          </span>
+          <input
+            type="range"
+            min="0"
+            max="10"
+            step="1"
+            value={Math.round(rating * 2)}
+            onChange={(event) => setRating(Number(event.target.value) / 2)}
+            aria-label="Note sur 10"
+            className="w-full accent-action-main"
+          />
+        </label>
 
         <div className="space-y-3">
           <div className="flex items-center justify-between">
@@ -135,9 +148,20 @@ export function ReviewModal({
           )}
 
           {selectedTrack && (
-            <p className="text-xs text-action-main">
-              Morceau ciblé : ♫ {selectedTrack}
-            </p>
+            <div className="flex">
+              <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-action-main/35 bg-action-main/10 px-3 py-1 text-xs text-action-main">
+                <span aria-hidden="true">♫</span>
+                <span className="truncate">{selectedTrack}</span>
+                <button
+                  type="button"
+                  aria-label="Retirer le morceau ciblé"
+                  onClick={() => setSelectedTrack("")}
+                  className="ml-1 leading-none"
+                >
+                  ×
+                </button>
+              </span>
+            </div>
           )}
 
           <textarea

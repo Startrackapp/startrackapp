@@ -32,6 +32,7 @@ interface DeezerArtistRaw {
 interface DeezerAlbumRaw {
   id: number;
   title: string;
+  record_type?: string;
   cover?: string;
   cover_medium?: string;
   cover_big?: string;
@@ -57,10 +58,6 @@ interface DeezerAlbumRaw {
 interface DeezerChartTrackRaw {
   album?: DeezerAlbumRaw;
   artist?: DeezerArtistRaw;
-}
-
-interface DeezerEditorialChartRaw {
-  tracks?: { data?: DeezerChartTrackRaw[] };
 }
 
 function mapAlbum(raw: DeezerAlbumRaw, fallbackArtist?: DeezerArtistRaw): AlbumSummary {
@@ -104,64 +101,37 @@ async function fetchDeezer<T>(path: string, revalidate = 1800): Promise<T> {
   return data;
 }
 
-async function getRecentDeezerReleases(): Promise<AlbumSummary[]> {
-  const charts = await Promise.all(
-    NEW_RELEASE_GENRES.map(async (genre) => ({
-      genre,
-      chart: await fetchDeezer<DeezerEditorialChartRaw>(
-        `/editorial/${genre.id}/charts?limit=30`,
-      ),
-    })),
-  );
-  const artistSources = new Map<
-    number,
-    { artist: DeezerArtistRaw; genres: string[] }
-  >();
-
-  for (const { genre, chart } of charts) {
-    const artists = new Map<number, DeezerArtistRaw>();
-    for (const track of chart.tracks?.data ?? []) {
-      if (!track.artist || artists.has(track.artist.id)) continue;
-      artists.set(track.artist.id, track.artist);
-      if (artists.size === 2) break;
-    }
-
-    for (const artist of artists.values()) {
-      const source = artistSources.get(artist.id);
-      if (source) {
-        if (!source.genres.includes(genre.name)) source.genres.push(genre.name);
-      } else {
-        artistSources.set(artist.id, { artist, genres: [genre.name] });
-      }
-    }
-  }
-
+async function getRecentDeezerReleases(
+  chartArtists: DeezerArtistRaw[],
+): Promise<AlbumSummary[]> {
   const today = new Date();
   const releaseWindowStart = new Date(today);
   releaseWindowStart.setUTCDate(releaseWindowStart.getUTCDate() - 90);
   const earliestReleaseDate = releaseWindowStart.toISOString().slice(0, 10);
   const latestReleaseDate = today.toISOString().slice(0, 10);
+  const artists = chartArtists.slice(0, 8);
 
   const artistAlbums = await Promise.all(
-    Array.from(artistSources.values()).map(async (source) => ({
-      source,
+    artists.map(async (artist) => ({
+      artist,
       albums: await fetchDeezer<{ data?: DeezerAlbumRaw[] }>(
-        `/artist/${source.artist.id}/albums?limit=50`,
+        `/artist/${artist.id}/albums?limit=50`,
       ),
     })),
   );
 
-  const mappedCandidates = artistAlbums.flatMap(({ source, albums }) =>
+  const mappedCandidates = artistAlbums.flatMap(({ artist, albums }) =>
     (albums.data ?? [])
       .filter(
         (raw) =>
+          raw.record_type !== "single" &&
           raw.release_date &&
           raw.release_date >= earliestReleaseDate &&
           raw.release_date <= latestReleaseDate,
       )
       .map((raw) => {
-        const album = mapAlbum(raw, source.artist);
-        return { ...album, genre: album.genre ?? source.genres[0] };
+        const album = mapAlbum(raw, artist);
+        return { ...album, genre: album.genre ?? "Autres" };
       }),
   );
   const releaseCounts = new Map<string, number>();
@@ -186,14 +156,14 @@ export async function getHomeCatalog(): Promise<{
   trending: AlbumSummary[];
   topArtists: ArtistSummary[];
 }> {
-  const [chartRes, newReleases] = await Promise.all([
-    fetchDeezer<{
-      albums?: { data?: DeezerAlbumRaw[] };
-      artists?: { data?: DeezerArtistRaw[] };
-      tracks?: { data?: DeezerChartTrackRaw[] };
-    }>("/chart/0?limit=24"),
-    getRecentDeezerReleases(),
-  ]);
+  const chartRes = await fetchDeezer<{
+    albums?: { data?: DeezerAlbumRaw[] };
+    artists?: { data?: DeezerArtistRaw[] };
+    tracks?: { data?: DeezerChartTrackRaw[] };
+  }>("/chart/0?limit=24");
+  const newReleases = await getRecentDeezerReleases(
+    chartRes.artists?.data ?? [],
+  );
 
   const chartAlbums = (chartRes.albums?.data ?? []).map((a) => mapAlbum(a));
   const trending: AlbumSummary[] = [];

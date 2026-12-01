@@ -58,7 +58,7 @@ export function ShareModal({ album, open, onClose }: ShareModalProps) {
             Album envoyé à {sentTo}{" "}
             <img src="/icons/check.svg" alt="" width="14" height="10" className="inline" />
           </p>
-        ) : (
+        ) : friends.length > 0 ? (
           <div className="space-y-2">
             {friends.map((f) => (
               <button
@@ -86,6 +86,10 @@ export function ShareModal({ album, open, onClose }: ShareModalProps) {
               </button>
             ))}
           </div>
+        ) : (
+          <p className="py-4 text-center text-sm text-bg-light/70">
+            Ajoute des amis pour partager cet album avec eux.
+          </p>
         )}
       </div>
     </div>

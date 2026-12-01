@@ -370,13 +370,13 @@ export default function ProfilPage() {
                           <div
                             className="flex items-center gap-1"
                             role="img"
-                            aria-label={`Note : ${rev.rating} sur 5`}
+                            aria-label={`Note : ${Math.round(rev.rating * 2)} sur 10`}
                           >
                             <span className="text-[11px] leading-none text-[#f3d529]">
                               ★
                             </span>
                             <span className="text-[10px] leading-none text-bg-light">
-                              {rev.rating.toFixed(1)}
+                              {Math.round(rev.rating * 2)}/10
                             </span>
                           </div>
                         </div>

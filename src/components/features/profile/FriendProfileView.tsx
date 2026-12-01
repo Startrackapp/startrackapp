@@ -303,11 +303,11 @@ function FriendReviewCard({ review }: { review: Review }) {
           <div
             className="flex shrink-0 items-center gap-1 pt-0.5"
             role="img"
-            aria-label={`Note : ${review.rating} sur 5`}
+            aria-label={`Note : ${Math.round(review.rating * 2)} sur 10`}
           >
             <span className="text-[11px] leading-none text-[#f3d529]">★</span>
             <span className="text-[10px] leading-none text-bg-light">
-              {review.rating.toFixed(1)}
+              {Math.round(review.rating * 2)}/10
             </span>
           </div>
         </div>
