@@ -123,6 +123,17 @@ async function getRecentDeezerReleases(
   }
 
   const artists = [...artistsById.values()];
+  const popularityByArtistId = new Map(
+    [...chartArtists, ...chartAlbums.map((album) => album.artist)]
+      .filter((artist): artist is DeezerArtistRaw => Boolean(artist))
+      .map((artist) => [artist.id, artist.nb_fan ?? 0]),
+  );
+  for (const artist of artists) {
+    popularityByArtistId.set(
+      artist.id,
+      Math.max(popularityByArtistId.get(artist.id) ?? 0, artist.nb_fan ?? 0),
+    );
+  }
   const artistAlbums: Array<{
     artist: DeezerArtistRaw;
     albums: { data?: DeezerAlbumRaw[] };
@@ -144,25 +155,36 @@ async function getRecentDeezerReleases(
     raw.release_date &&
     raw.release_date >= earliestReleaseDate &&
     raw.release_date <= latestReleaseDate;
-  const mappedCandidates = [
+  const mappedCandidates: Array<AlbumSummary & { popularity: number }> = [
     ...artistAlbums.flatMap(({ artist, albums }) =>
       (albums.data ?? [])
         .filter(isRecentAlbum)
         .map((raw) => {
           const album = mapAlbum(raw, artist);
-          return { ...album, genre: album.genre ?? "Autres" };
+          return {
+            ...album,
+            genre: album.genre ?? "Autres",
+            popularity: popularityByArtistId.get(artist.id) ?? artist.nb_fan ?? 0,
+          };
         }),
     ),
     ...chartAlbums.filter(isRecentAlbum).map((raw) => {
       const album = mapAlbum(raw);
-      return { ...album, genre: album.genre ?? "Autres" };
+      return {
+        ...album,
+        genre: album.genre ?? "Autres",
+        popularity: popularityByArtistId.get(Number(album.artistId)) ?? raw.artist?.nb_fan ?? 0,
+      };
     }),
   ];
   const releaseCounts = new Map<string, number>();
   const seenAlbumIds = new Set<string>();
 
   return mappedCandidates
-    .sort((a, b) => (b.releaseDate ?? "").localeCompare(a.releaseDate ?? ""))
+    .sort((a, b) =>
+      b.popularity - a.popularity ||
+      (b.releaseDate ?? "").localeCompare(a.releaseDate ?? ""),
+    )
     .filter((album) => {
       if (seenAlbumIds.has(album.id)) return false;
       seenAlbumIds.add(album.id);
