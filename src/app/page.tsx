@@ -4,7 +4,17 @@ import { HomeFeed } from "@/components/features/home/HomeFeed";
 import { getHomeCatalog } from "@/lib/services/deezer";
 
 async function HomeContent() {
-  const catalog = await getHomeCatalog();
+  let catalog: Awaited<ReturnType<typeof getHomeCatalog>>;
+  try {
+    catalog = await getHomeCatalog();
+  } catch (error) {
+    console.error("Impossible de charger le catalogue Deezer.", error);
+    return (
+      <p role="alert" className="text-sm text-action-error">
+        Impossible de charger les nouveautés Deezer pour le moment.
+      </p>
+    );
+  }
 
   return (
     <HomeFeed

@@ -40,7 +40,7 @@ async function NouveautesContent() {
     <div className="space-y-5">
       {genreSections.length === 0 ? (
         <p className="text-sm text-bg-light/70">
-          Aucune nouvelle sortie Deezer trouvée pour ces genres ces six derniers mois.
+          Aucune nouvelle sortie Deezer trouvée pour ces genres ces trois derniers mois.
         </p>
       ) : genreSections.map(({ title, albums }) => (
         <section key={title} className="space-y-3">

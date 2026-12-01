@@ -422,7 +422,7 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
             className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] ${
               hasVinyl
                 ? "border-action-main bg-action-main/20 text-action-main"
-                : "border-white/20 text-bg-light/70"
+                : "border-bg-light/25 text-bg-light/70"
             }`}
           >
             Vinyle
@@ -433,7 +433,7 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
             className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] ${
               hasCd
                 ? "border-action-main bg-action-main/20 text-action-main"
-                : "border-white/20 text-bg-light/70"
+                : "border-bg-light/25 text-bg-light/70"
             }`}
           >
             CD
@@ -441,7 +441,7 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
           <button
             type="button"
             onClick={() => setListPickerOpen((open) => !open)}
-            className="cursor-pointer rounded-full border border-white/20 px-3 py-1 text-[11px] text-bg-light/70 hover:border-text-main"
+            className="cursor-pointer rounded-full border border-bg-light/25 px-3 py-1 text-[11px] text-bg-light/70 hover:border-text-main"
           >
             Liste
           </button>
@@ -449,7 +449,7 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
             <button
               type="button"
               onClick={() => setAlbumStatus(album, "dropped", album.tracks.length)}
-              className="cursor-pointer rounded-full border border-white/20 px-3 py-1 text-[11px] text-bg-light/50 hover:text-action-error"
+              className="cursor-pointer rounded-full border border-bg-light/25 px-3 py-1 text-[11px] text-bg-light/50 hover:text-action-error"
             >
               Marquer arrêté
             </button>

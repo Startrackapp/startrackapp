@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { ArtistDetail, CollectionEntry, CollectionFormat } from "@/types/startrack";
+import type { ArtistDetail } from "@/types/startrack";
 import { useStartrack } from "@/lib/store";
 import { AlbumCard } from "@/components/ui/AlbumCard";
 import Link from "next/link";
@@ -10,11 +10,8 @@ export function ArtistDetailView({ artist }: { artist: ArtistDetail }) {
   const {
     trackedAlbums,
     followedArtists,
-    collection,
     toggleFollowArtist,
-    toggleCollection,
   } = useStartrack();
-  const [collectionOpen, setCollectionOpen] = useState(false);
   const [shareMessage, setShareMessage] = useState("");
 
   const isFollowed = followedArtists.some((a) => a.id === artist.id);
@@ -81,8 +78,8 @@ export function ArtistDetailView({ artist }: { artist: ArtistDetail }) {
             onClick={() => toggleFollowArtist(artist)}
             aria-label={
               isFollowed
-                ? "Ne plus suivre l’artiste"
-                : "Suivre l’artiste"
+                ? "Retirer l’artiste de ma bibliothèque"
+                : "Ajouter l’artiste à ma bibliothèque"
             }
             aria-pressed={isFollowed}
             className={`glass-circle w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
@@ -91,16 +88,7 @@ export function ArtistDetailView({ artist }: { artist: ArtistDetail }) {
                 : "text-bg-light"
             }`}
           >
-            <WishlistIcon />
-          </button>
-          <button
-            type="button"
-            onClick={() => setCollectionOpen(true)}
-            aria-label="Ajouter un album de cet artiste à ma collection"
-            className="flex h-10 items-center gap-2 rounded-full border border-bg-light/35 bg-bg-dark/55 px-3 text-xs text-bg-light transition-colors hover:border-bg-light/70"
-          >
-            <PlusIcon />
-            Collection
+            <HeartIcon />
           </button>
           <button
             type="button"
@@ -146,160 +134,24 @@ export function ArtistDetailView({ artist }: { artist: ArtistDetail }) {
           </p>
         </section>
       </div>
-      {collectionOpen && (
-        <ArtistCollectionModal
-          artist={artist}
-          collection={collection}
-          onAdd={(album, format) => toggleCollection(album, format)}
-          onClose={() => setCollectionOpen(false)}
-        />
-      )}
     </div>
   );
 }
 
-function ArtistCollectionModal({
-  artist,
-  collection,
-  onAdd,
-  onClose,
-}: {
-  artist: ArtistDetail;
-  collection: CollectionEntry[];
-  onAdd: (album: ArtistDetail["albums"][number], format: CollectionFormat) => void;
-  onClose: () => void;
-}) {
-  const [format, setFormat] = useState<CollectionFormat>("vinyl");
-
-  return (
-    <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="artist-collection-title"
-        className="flex max-h-[85vh] w-full max-w-[393px] flex-col rounded-t-[30px] border-t border-white/15 bg-bg-dark p-5 pb-8"
-      >
-        <div className="mb-4 flex items-center justify-between">
-          <h2
-            id="artist-collection-title"
-            className="font-display text-[22px] text-text-main"
-          >
-            Ajouter à ma collection
-          </h2>
-          <button
-            type="button"
-            aria-label="Fermer"
-            onClick={onClose}
-            className="glass-circle flex h-9 w-9 items-center justify-center rounded-full"
-          >
-            <span aria-hidden="true" className="text-lg text-bg-light">×</span>
-          </button>
-        </div>
-
-        <div className="mb-4 flex gap-2">
-          {(["vinyl", "cd"] as const).map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={format === option}
-              onClick={() => setFormat(option)}
-              className={`rounded-full border px-4 py-1.5 text-xs transition-colors ${
-                format === option
-                  ? "border-text-main bg-text-main/15 text-text-main"
-                  : "border-white/20 text-bg-light/70"
-              }`}
-            >
-              {option === "vinyl" ? "Vinyle" : "CD"}
-            </button>
-          ))}
-        </div>
-
-        <div className="no-scrollbar min-h-0 flex-1 space-y-2 overflow-y-auto">
-          {artist.albums.map((album) => {
-            const alreadyAdded = collection.some(
-              (entry) =>
-                entry.album.id === album.id && entry.format === format,
-            );
-            return (
-              <button
-                key={album.id}
-                type="button"
-                disabled={alreadyAdded}
-                onClick={() => onAdd(album, format)}
-                className="flex w-full items-center gap-3 rounded-2xl p-2 text-left transition-colors hover:bg-white/10 disabled:cursor-default disabled:opacity-55"
-              >
-                {album.coverUrl ? (
-                  <img
-                    src={album.coverUrl}
-                    alt=""
-                    className="h-12 w-12 shrink-0 rounded-xl object-cover"
-                  />
-                ) : (
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/10 text-sm text-bg-light/60">
-                    {album.title.slice(0, 1)}
-                  </span>
-                )}
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm text-bg-light">
-                    {album.title}
-                  </span>
-                  <span className="block truncate text-xs text-bg-light/60">
-                    {artist.name}
-                  </span>
-                </span>
-                <span className="shrink-0 text-xs text-text-main">
-                  {alreadyAdded ? "Déjà ajouté" : "Ajouter"}
-                </span>
-              </button>
-            );
-          })}
-          {artist.albums.length === 0 && (
-            <p className="py-3 text-center text-sm text-bg-light/60">
-              Aucun album disponible pour cet artiste.
-            </p>
-          )}
-        </div>
-      </section>
-    </div>
-  );
-}
-
-function WishlistIcon() {
+function HeartIcon() {
   return (
     <svg
       aria-hidden="true"
-      width="14"
-      height="17"
-      viewBox="0 0 14 17"
+      width="18"
+      height="18"
+      viewBox="0 0 20 18"
       fill="none"
       stroke="currentColor"
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <path d="M13 16V2.67C13 1.75 12.23 1 11.29 1H2.71C1.77 1 1 1.75 1 2.67V16L7 13.08 13 16Z" />
-    </svg>
-  );
-}
-
-function PlusIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="14"
-      height="14"
-      viewBox="0 0 18 18"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-    >
-      <path d="M9 1v16M17 9H1" />
+      <path d="M2.32 8.68A4.55 4.55 0 0 1 8.68 2.32L10 3.64l1.32-1.32a4.5 4.5 0 0 1 6.36 6.36L10 16.36 2.32 8.68Z" />
     </svg>
   );
 }

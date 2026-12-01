@@ -113,39 +113,61 @@ async function getRecentDeezerReleases(): Promise<AlbumSummary[]> {
       ),
     })),
   );
+  const artistSources = new Map<
+    number,
+    { artist: DeezerArtistRaw; genres: string[] }
+  >();
+
+  for (const { genre, chart } of charts) {
+    const artists = new Map<number, DeezerArtistRaw>();
+    for (const track of chart.tracks?.data ?? []) {
+      if (!track.artist || artists.has(track.artist.id)) continue;
+      artists.set(track.artist.id, track.artist);
+      if (artists.size === 2) break;
+    }
+
+    for (const artist of artists.values()) {
+      const source = artistSources.get(artist.id);
+      if (source) {
+        if (!source.genres.includes(genre.name)) source.genres.push(genre.name);
+      } else {
+        artistSources.set(artist.id, { artist, genres: [genre.name] });
+      }
+    }
+  }
 
   const today = new Date();
   const releaseWindowStart = new Date(today);
-  releaseWindowStart.setUTCDate(releaseWindowStart.getUTCDate() - 180);
+  releaseWindowStart.setUTCDate(releaseWindowStart.getUTCDate() - 90);
   const earliestReleaseDate = releaseWindowStart.toISOString().slice(0, 10);
   const latestReleaseDate = today.toISOString().slice(0, 10);
 
-  const candidates = charts.flatMap(({ genre, chart }) =>
-    (chart.tracks?.data ?? [])
-      .filter((track) => Boolean(track.album))
-      .map((track) => {
-        if (!track.album) return null;
-        const album = mapAlbum(track.album, track.artist);
-        return {
-          ...album,
-          genre: album.genre ?? genre.name,
-        };
-      })
-      .filter(
-        (album): album is AlbumSummary & { genre: string } =>
-          album !== null,
-      )
-      .filter(
-        (album) =>
-          album.releaseDate &&
-          album.releaseDate >= earliestReleaseDate &&
-          album.releaseDate <= latestReleaseDate,
+  const artistAlbums = await Promise.all(
+    Array.from(artistSources.values()).map(async (source) => ({
+      source,
+      albums: await fetchDeezer<{ data?: DeezerAlbumRaw[] }>(
+        `/artist/${source.artist.id}/albums?limit=50`,
       ),
+    })),
+  );
+
+  const mappedCandidates = artistAlbums.flatMap(({ source, albums }) =>
+    (albums.data ?? [])
+      .filter(
+        (raw) =>
+          raw.release_date &&
+          raw.release_date >= earliestReleaseDate &&
+          raw.release_date <= latestReleaseDate,
+      )
+      .map((raw) => {
+        const album = mapAlbum(raw, source.artist);
+        return { ...album, genre: album.genre ?? source.genres[0] };
+      }),
   );
   const releaseCounts = new Map<string, number>();
   const seenAlbumIds = new Set<string>();
 
-  return candidates
+  return mappedCandidates
     .sort((a, b) => (b.releaseDate ?? "").localeCompare(a.releaseDate ?? ""))
     .filter((album) => {
       if (seenAlbumIds.has(album.id)) return false;

@@ -176,7 +176,7 @@ function ProfileEditor() {
         </div>
 
         <div className="px-5">
-          <div className="relative -ml-[17px] mt-[5px] flex min-h-[105px] items-center gap-[18px]">
+          <div className="relative mt-[5px] flex min-h-[105px] items-center gap-[18px]">
             <div className="relative h-[100px] w-[100px] shrink-0">
               <button
                 type="button"
