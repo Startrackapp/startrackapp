@@ -316,7 +316,7 @@ export default function RecherchePage() {
                 <AlbumLoadingGrid count={6} size="portrait" />
               ) : discovery.newReleases.length > 0 ? (
                 <div className="grid grid-cols-3 gap-[5px]">
-                  {discovery.newReleases.slice(0, 6).map((album) => (
+                  {discovery.newReleases.slice(0, 9).map((album) => (
                     <SearchAlbumCard
                       key={album.id}
                       album={album}
