@@ -1,17 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MobileShell } from "@/components/layout/MobileShell";
 import { useStartrack } from "@/lib/store";
+import type { ArtistSummary } from "@/types/startrack";
 
 export default function OnboardingPage() {
   const router = useRouter();
   const { updateProfile, setOnboardingCompleted, userId } = useStartrack();
   const [step, setStep] = useState(1);
   const [pseudo, setPseudo] = useState("");
+  const [favoriteArtists, setFavoriteArtists] = useState<
+    (ArtistSummary | null)[]
+  >([null, null]);
   const [errorMessage, setErrorMessage] = useState("");
   const [saving, setSaving] = useState(false);
+  const selectedArtists = favoriteArtists.filter(
+    (artist): artist is ArtistSummary => artist !== null,
+  );
 
   const advance = async (skip = false) => {
     if (step === 1 && !skip && !pseudo.trim()) {
@@ -32,10 +39,11 @@ export default function OnboardingPage() {
           .replace(/^-|-$/g, "");
         await updateProfile({
           username: pseudo.trim(),
-          handle: `@${slug || "startracker"}-${userId?.slice(0, 6) ?? ""}`,
+          handle: `@${slug || "startracker"}-${userId?.slice(0, 8) ?? ""}`,
         });
       }
-      if (step >= 4) {
+      if (step === 3) {
+        await updateProfile({ topArtists: selectedArtists });
         await setOnboardingCompleted(true);
         router.replace("/");
       } else {
@@ -91,21 +99,28 @@ export default function OnboardingPage() {
         {step === 3 && (
           <div className="space-y-4">
             <h2 className="font-display text-[20px] leading-7 text-text-main">
-              Pour commencer ajoute 3 artistes que tu aimes !
+              Choisis jusqu’à 2 artistes que tu aimes !
             </h2>
-            <input aria-label="Artiste 1" placeholder="Artiste" className="h-10 w-full rounded-full bg-bg-light px-3 text-sm text-text-form outline-none placeholder:text-text-form/90" />
-            <input aria-label="Artiste 2" placeholder="Artiste" className="h-10 w-full rounded-full bg-bg-light px-3 text-sm text-text-form outline-none placeholder:text-text-form/90" />
-            <input aria-label="Artiste 3" placeholder="Artiste" className="h-10 w-full rounded-full bg-bg-light px-3 text-sm text-text-form outline-none placeholder:text-text-form/90" />
-          </div>
-        )}
-        {step === 4 && (
-          <div className="space-y-4">
-            <h2 className="font-display text-[20px] leading-7 text-text-main">
-              Et ajoute 3 albums que tu adores !
-            </h2>
-            <input aria-label="Album 1" placeholder="Album" className="h-10 w-full rounded-full bg-bg-light px-3 text-sm text-text-form outline-none placeholder:text-text-form/90" />
-            <input aria-label="Album 2" placeholder="Album" className="h-10 w-full rounded-full bg-bg-light px-3 text-sm text-text-form outline-none placeholder:text-text-form/90" />
-            <input aria-label="Album 3" placeholder="Album" className="h-10 w-full rounded-full bg-bg-light px-3 text-sm text-text-form outline-none placeholder:text-text-form/90" />
+            {favoriteArtists.map((artist, index) => (
+              <ArtistAutocomplete
+                key={index}
+                label={`Artiste favori ${index + 1}`}
+                selected={artist}
+                excludedArtistIds={selectedArtists.map((item) => item.id)}
+                onSelect={(nextArtist) => {
+                  setFavoriteArtists((current) =>
+                    current.map((item, slot) =>
+                      slot === index ? nextArtist : item,
+                    ),
+                  );
+                }}
+                onRemove={() => {
+                  setFavoriteArtists((current) =>
+                    current.map((item, slot) => (slot === index ? null : item)),
+                  );
+                }}
+              />
+            ))}
           </div>
         )}
 
@@ -126,12 +141,170 @@ export default function OnboardingPage() {
             onClick={() => void advance()}
             className="flex h-10 items-center gap-1 rounded-full bg-action-main px-3.5 text-sm text-bg-light disabled:opacity-60"
           >
-            {saving ? "Enregistrement…" : step >= 4 ? "Terminer" : "Suivant"}
+            {saving ? "Enregistrement…" : step === 3 ? "Terminer" : "Suivant"}
             <span aria-hidden="true" className="text-[22px] leading-none">›</span>
           </button>
         </div>
         </div>
       </div>
     </MobileShell>
+  );
+}
+
+function ArtistAutocomplete({
+  label,
+  selected,
+  excludedArtistIds,
+  onSelect,
+  onRemove,
+}: {
+  label: string;
+  selected: ArtistSummary | null;
+  excludedArtistIds: string[];
+  onSelect: (artist: ArtistSummary) => void;
+  onRemove: () => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [suggestions, setSuggestions] = useState<ArtistSummary[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [searchError, setSearchError] = useState("");
+  const [resultsForQuery, setResultsForQuery] = useState("");
+
+  useEffect(() => {
+    const trimmedQuery = query.trim();
+    if (selected || trimmedQuery.length < 2) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setLoading(true);
+      try {
+        const response = await fetch(
+          `/api/deezer/search?q=${encodeURIComponent(trimmedQuery)}`,
+          { signal: controller.signal },
+        );
+        const data = (await response.json()) as {
+          artists?: ArtistSummary[];
+          error?: string;
+        };
+        if (!response.ok || data.error) {
+          throw new Error(data.error ?? "La recherche d’artistes est indisponible.");
+        }
+        setSuggestions(data.artists ?? []);
+        setSearchError("");
+        setResultsForQuery(trimmedQuery);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setSuggestions([]);
+        setSearchError(
+          error instanceof Error
+            ? error.message
+            : "Impossible de rechercher des artistes pour le moment.",
+        );
+        setResultsForQuery(trimmedQuery);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }, 250);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, selected]);
+
+  const visibleSuggestions = (resultsForQuery === query.trim() ? suggestions : [])
+    .filter((artist) => !excludedArtistIds.includes(artist.id))
+    .slice(0, 5);
+
+  if (selected) {
+    return (
+      <div className="flex items-center gap-3 rounded-2xl border border-action-main/50 bg-bg-light/10 p-3">
+        <img
+          src={selected.pictureUrl}
+          alt=""
+          className="h-12 w-12 rounded-full object-cover"
+        />
+        <span className="min-w-0 flex-1 truncate text-sm text-bg-light">
+          {selected.name}
+        </span>
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={`Retirer ${selected.name}`}
+          className="rounded-full px-3 py-2 text-sm text-bg-light"
+        >
+          Retirer
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative">
+      <input
+        value={query}
+        onChange={(event) => {
+          setQuery(event.target.value);
+          setSuggestions([]);
+          setSearchError("");
+          setResultsForQuery("");
+          setLoading(false);
+        }}
+        placeholder="Rechercher un artiste"
+        aria-label={label}
+        autoComplete="off"
+        className="h-12 w-full rounded-full bg-bg-light px-4 text-sm text-text-form outline-none placeholder:text-text-form/90"
+      />
+      {loading && query.trim().length >= 2 && (
+        <p role="status" className="mt-2 px-4 text-xs text-bg-light/70">
+          Recherche…
+        </p>
+      )}
+      {searchError && resultsForQuery === query.trim() && (
+        <p role="alert" className="mt-2 px-4 text-xs text-action-error">
+          {searchError}
+        </p>
+      )}
+      {!loading &&
+        !searchError &&
+        resultsForQuery === query.trim() &&
+        query.trim().length >= 2 &&
+        visibleSuggestions.length === 0 && (
+          <p className="mt-2 px-4 text-xs text-bg-light/70">
+            Aucun artiste trouvé.
+          </p>
+        )}
+      {visibleSuggestions.length > 0 && (
+        <div
+          role="listbox"
+          aria-label={`Suggestions pour ${label}`}
+          className="absolute inset-x-0 z-20 mt-2 max-h-60 overflow-y-auto rounded-2xl border border-bg-light/15 bg-bg-dark p-2 shadow-xl"
+        >
+          {visibleSuggestions.map((artist) => (
+            <button
+              key={artist.id}
+              type="button"
+              role="option"
+              aria-selected="false"
+              onClick={() => {
+                setQuery("");
+                setSuggestions([]);
+                setSearchError("");
+                setResultsForQuery("");
+                setLoading(false);
+                onSelect(artist);
+              }}
+              className="flex w-full items-center gap-3 rounded-xl p-2 text-left text-sm text-bg-light hover:bg-bg-light/10"
+            >
+              <img
+                src={artist.pictureUrl}
+                alt=""
+                className="h-10 w-10 rounded-full object-cover"
+              />
+              <span className="truncate">{artist.name}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
