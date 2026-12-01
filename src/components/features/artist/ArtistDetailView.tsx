@@ -10,9 +10,8 @@ export function ArtistDetailView({ artist }: { artist: ArtistDetail }) {
   const {
     trackedAlbums,
     followedArtists,
-    listenlist,
+    toggleAlbumChecked,
     toggleFollowArtist,
-    toggleListenlist,
   } = useStartrack();
   const [shareMessage, setShareMessage] = useState("");
 
@@ -80,17 +79,18 @@ export function ArtistDetailView({ artist }: { artist: ArtistDetail }) {
             onClick={() => toggleFollowArtist(artist)}
             aria-label={
               isFollowed
-                ? "Retirer l’artiste de ma bibliothèque"
-                : "Ajouter l’artiste à ma bibliothèque"
+                ? `Retirer ${artist.name} de ma wishlist`
+                : `Ajouter ${artist.name} à ma wishlist`
             }
             aria-pressed={isFollowed}
-            className={`glass-circle w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+            className={`glass-circle flex h-10 items-center justify-center gap-2 rounded-full px-3 text-xs transition-colors cursor-pointer ${
               isFollowed
                 ? "!bg-bg-light !border-bg-light text-bg-dark"
                 : "text-bg-light"
             }`}
           >
-            <HeartIcon />
+            <WishlistIcon active={isFollowed} />
+            <span>{isFollowed ? "Dans ma wishlist" : "Ajouter à ma wishlist"}</span>
           </button>
           <button
             type="button"
@@ -124,26 +124,26 @@ export function ArtistDetailView({ artist }: { artist: ArtistDetail }) {
         {/* 3-col discography grid */}
         <div className="grid grid-cols-3 gap-2.5">
           {artist.albums.map((album) => {
-            const inListenlist = listenlist.some((item) => item.id === album.id);
+            const isCompleted = trackedAlbums[album.id]?.status === "completed";
             return (
               <div key={album.id} className="relative min-w-0">
                 <AlbumCard album={album} variant="minimal" />
                 <button
                   type="button"
-                  onClick={() => toggleListenlist(album)}
+                  onClick={() => toggleAlbumChecked(album, 0)}
                   aria-label={
-                    inListenlist
-                      ? `Retirer ${album.title} de la Listenlist`
-                      : `Ajouter ${album.title} à la Listenlist`
+                    isCompleted
+                      ? `Marquer ${album.title} comme non écouté`
+                      : `Marquer ${album.title} comme écouté`
                   }
-                  aria-pressed={inListenlist}
+                  aria-pressed={isCompleted}
                   className={`glass-circle absolute left-1.5 top-1.5 z-10 flex h-7 w-7 items-center justify-center rounded-full transition-colors cursor-pointer ${
-                    inListenlist
-                      ? "!bg-bg-light !border-bg-light text-bg-dark"
+                    isCompleted
+                      ? "!bg-action-main !border-action-main text-bg-light"
                       : "bg-bg-dark/70 text-bg-light"
                   }`}
                 >
-                  <HeartIcon filled={inListenlist} />
+                  <AlbumCheckIcon />
                 </button>
               </div>
             );
@@ -162,20 +162,42 @@ export function ArtistDetailView({ artist }: { artist: ArtistDetail }) {
   );
 }
 
-function HeartIcon({ filled = false }: { filled?: boolean }) {
+function WishlistIcon({ active }: { active: boolean }) {
   return (
     <svg
       aria-hidden="true"
-      width="18"
-      height="18"
-      viewBox="0 0 20 18"
-      fill={filled ? "currentColor" : "none"}
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      width="14"
+      height="17"
+      viewBox="0 0 14 17"
+      fill="none"
     >
-      <path d="M2.32 8.68A4.55 4.55 0 0 1 8.68 2.32L10 3.64l1.32-1.32a4.5 4.5 0 0 1 6.36 6.36L10 16.36 2.32 8.68Z" />
+      <path
+        d="M13 16V2.66667C13 1.74619 12.2325 1 11.2857 1H2.71429C1.76751 1 1 1.74619 1 2.66667V16L7 13.0833L13 16Z"
+        stroke={active ? "currentColor" : "#FFDBEA"}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function AlbumCheckIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="13"
+      height="10"
+      viewBox="0 0 18 13"
+      fill="none"
+    >
+      <path
+        d="M17 1L6 12L1 7"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

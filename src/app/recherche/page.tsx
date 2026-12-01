@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { MobileShell } from "@/components/layout/MobileShell";
 import { FriendActivityAlbumCard } from "@/components/features/activity/FriendActivityAlbumCard";
@@ -162,13 +162,8 @@ function SearchArtistCard({ artist }: { artist: ArtistSummary }) {
 
 export default function RecherchePage() {
   const {
-    profile,
     friends,
     reviews,
-    followedArtists,
-    trackedAlbums,
-    listenlist,
-    collection,
     seedFromCatalog,
   } = useStartrack();
   const [query, setQuery] = useState("");
@@ -184,77 +179,6 @@ export default function RecherchePage() {
   });
   const [discoveryLoading, setDiscoveryLoading] = useState(true);
   const [discoveryError, setDiscoveryError] = useState("");
-  const [personalizedReleases, setPersonalizedReleases] = useState<AlbumSummary[]>([]);
-  const [personalizedReleasesLoading, setPersonalizedReleasesLoading] = useState(true);
-
-  const tasteArtistIds = useMemo(() => {
-    const ownReviews = reviews.filter(
-      (review) => review.authorHandle === profile.handle,
-    );
-    const trackedEntries = Object.values(trackedAlbums).sort((a, b) =>
-      b.updatedAt.localeCompare(a.updatedAt),
-    );
-    const tasteAlbums = [
-      ...(profile.topAlbums ?? []),
-      ...trackedEntries
-        .filter((entry) => entry.status !== "dropped")
-        .map((entry) => entry.album),
-      ...listenlist,
-      ...collection.map((entry) => entry.album),
-      ...ownReviews
-        .filter((review) => review.rating >= 4)
-        .map((review) => review.album),
-    ];
-
-    return Array.from(
-      new Set(
-        [
-          ...(profile.topArtists ?? []).map((artist) => artist.id),
-          ...followedArtists.map((artist) => artist.id),
-          ...tasteAlbums.map((album) => album.artistId),
-        ].filter((id) => /^\d{1,15}$/.test(id) && Number(id) > 0),
-      ),
-    ).slice(0, 6);
-  }, [
-    collection,
-    followedArtists,
-    listenlist,
-    profile,
-    reviews,
-    trackedAlbums,
-  ]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const loadReleases = async () => {
-      if (tasteArtistIds.length === 0) {
-        setPersonalizedReleases([]);
-        setPersonalizedReleasesLoading(false);
-        return;
-      }
-
-      setPersonalizedReleasesLoading(true);
-      try {
-        const response = await fetch("/api/deezer/new-releases", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ artistIds: tasteArtistIds }),
-          signal: controller.signal,
-        });
-        const data = (await response.json()) as {
-          albums?: AlbumSummary[];
-        };
-        setPersonalizedReleases(response.ok ? data.albums ?? [] : []);
-      } catch {
-        if (!controller.signal.aborted) setPersonalizedReleases([]);
-      } finally {
-        if (!controller.signal.aborted) setPersonalizedReleasesLoading(false);
-      }
-    };
-
-    void loadReleases();
-    return () => controller.abort();
-  }, [tasteArtistIds]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -347,10 +271,7 @@ export default function RecherchePage() {
     discovery.recommended.length > 0
       ? discovery.recommended.slice(0, 3)
       : discovery.trending.slice(0, 3);
-  const displayedReleases =
-    tasteArtistIds.length > 0
-      ? personalizedReleases
-      : discovery.newReleases;
+  const displayedReleases = discovery.newReleases;
 
   return (
     <MobileShell title="Rechercher" showBell={false}>
@@ -396,7 +317,7 @@ export default function RecherchePage() {
 
             <section className="space-y-2">
               <SearchSectionTitle href="/nouveautes">Nouveautés</SearchSectionTitle>
-              {discoveryLoading || personalizedReleasesLoading ? (
+              {discoveryLoading ? (
                 <AlbumLoadingGrid count={6} size="portrait" />
               ) : displayedReleases.length > 0 ? (
                 <div className="grid grid-cols-3 gap-[5px]">

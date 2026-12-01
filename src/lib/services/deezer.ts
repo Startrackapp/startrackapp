@@ -87,6 +87,48 @@ function mapArtist(raw: DeezerArtistRaw): ArtistSummary {
   };
 }
 
+function normalizeAlbumTitle(title: string): string {
+  return title
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function dedupeArtistAlbums(albums: DeezerAlbumRaw[]): DeezerAlbumRaw[] {
+  const typePriority: Record<string, number> = {
+    album: 3,
+    ep: 2,
+    single: 1,
+  };
+  const isPreferred = (candidate: DeezerAlbumRaw, existing: DeezerAlbumRaw) => {
+    const typeDifference =
+      (typePriority[candidate.record_type ?? ""] ?? 0) -
+      (typePriority[existing.record_type ?? ""] ?? 0);
+    if (typeDifference !== 0) return typeDifference > 0;
+
+    const dateDifference = (candidate.release_date ?? "").localeCompare(
+      existing.release_date ?? "",
+    );
+    if (dateDifference !== 0) return dateDifference > 0;
+
+    return (candidate.nb_tracks ?? 0) > (existing.nb_tracks ?? 0);
+  };
+  const uniqueAlbums = new Map<string, DeezerAlbumRaw>();
+
+  for (const album of albums) {
+    const titleKey = normalizeAlbumTitle(album.title);
+    const key = titleKey || String(album.id);
+    const existing = uniqueAlbums.get(key);
+    if (!existing || isPreferred(album, existing)) {
+      uniqueAlbums.set(key, album);
+    }
+  }
+
+  return [...uniqueAlbums.values()];
+}
+
 async function fetchDeezer<T>(path: string, revalidate = 1800): Promise<T> {
   const res = await fetch(`${DEEZER_API}${path}`, {
     next: { revalidate },
@@ -387,7 +429,9 @@ export async function getDeezerArtist(id: string): Promise<ArtistDetail> {
   ]);
 
   const artist = mapArtist(artistRaw);
-  const albums = (albumsRes.data ?? []).map((a) => mapAlbum(a, artistRaw));
+  const albums = dedupeArtistAlbums(albumsRes.data ?? []).map((a) =>
+    mapAlbum(a, artistRaw),
+  );
 
   return {
     ...artist,
