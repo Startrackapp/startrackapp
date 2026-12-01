@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { MobileShell } from "@/components/layout/MobileShell";
 import {
   getSupabaseClient,
@@ -10,7 +9,6 @@ import {
 } from "@/lib/supabase";
 
 export default function ConnexionPage() {
-  const router = useRouter();
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [forgotMessage, setForgotMessage] = useState("");
   const [email, setEmail] = useState("");
@@ -43,7 +41,6 @@ export default function ConnexionPage() {
                 password,
               });
               if (error) throw error;
-              router.replace("/");
             } catch (error) {
               setErrorMessage(
                 error instanceof Error ? error.message : "Impossible de se connecter.",

@@ -24,6 +24,7 @@ export interface PersistedAppState {
   collection: CollectionEntry[];
   lists: CustomList[];
   hydratedFromCatalog: boolean;
+  onboardingCompleted?: boolean;
 }
 
 export interface SocialState {

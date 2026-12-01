@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { MobileShell } from "@/components/layout/MobileShell";
 import {
   getSupabaseClient,
@@ -10,7 +9,6 @@ import {
 } from "@/lib/supabase";
 
 export default function InscriptionPage() {
-  const router = useRouter();
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [message, setMessage] = useState("");
@@ -57,9 +55,7 @@ export default function InscriptionPage() {
                 },
               });
               if (error) throw error;
-              if (data.session) {
-                router.replace("/onboarding");
-              } else {
+              if (!data.session) {
                 setMessage(
                   "Un lien de confirmation vient d’être envoyé. Vérifie ta boîte mail pour activer ton compte.",
                 );

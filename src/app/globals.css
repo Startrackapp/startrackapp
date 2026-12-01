@@ -99,6 +99,35 @@ body::-webkit-scrollbar {
   color: transparent;
 }
 
+@keyframes startrack-heartbeat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  14% {
+    transform: scale(1.12);
+  }
+  28% {
+    transform: scale(1);
+  }
+  42% {
+    transform: scale(1.08);
+  }
+  70% {
+    transform: scale(1);
+  }
+}
+
+.startrack-logo-heartbeat {
+  animation: startrack-heartbeat 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .startrack-logo-heartbeat {
+    animation: none;
+  }
+}
+
 /* Cercle glass (bouton cloche, etc.) */
 .glass-circle {
   background: linear-gradient(

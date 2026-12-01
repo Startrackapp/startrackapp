@@ -50,6 +50,7 @@ interface StartrackState {
   sentFriendRequests: Friend[];
   conversations: Record<string, ChatMessage[]>;
   hydratedFromCatalog: boolean;
+  onboardingCompleted?: boolean;
 }
 
 const EMPTY_STATE: StartrackState = {
@@ -75,6 +76,19 @@ const EMPTY_STATE: StartrackState = {
   conversations: {},
   hydratedFromCatalog: false,
 };
+
+function toPersistedAppState(state: StartrackState): PersistedAppState {
+  return {
+    theme: state.theme,
+    trackedAlbums: state.trackedAlbums,
+    listenlist: state.listenlist,
+    followedArtists: state.followedArtists,
+    collection: state.collection,
+    lists: state.lists,
+    hydratedFromCatalog: state.hydratedFromCatalog,
+    onboardingCompleted: state.onboardingCompleted,
+  };
+}
 
 interface StartrackContextValue extends StartrackState {
   ready: boolean;
@@ -116,6 +130,7 @@ interface StartrackContextValue extends StartrackState {
   acceptFriendRequest: (requestId: string) => void;
   declineFriendRequest: (requestId: string) => void;
   updateProfile: (patch: Partial<UserProfile>) => Promise<void>;
+  setOnboardingCompleted: (completed: boolean) => Promise<void>;
   setTheme: (theme: "dark" | "light") => void;
   deleteAccount: () => Promise<void>;
 }
@@ -224,6 +239,7 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
       collection: state.collection,
       lists: state.lists,
       hydratedFromCatalog: state.hydratedFromCatalog,
+      onboardingCompleted: state.onboardingCompleted,
     };
     const timer = window.setTimeout(() => {
       void saveAppState(supabase, userId, appState).catch((error: unknown) => {
@@ -245,6 +261,7 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
     state.collection,
     state.lists,
     state.hydratedFromCatalog,
+    state.onboardingCompleted,
     supabase,
   ]);
 
@@ -748,6 +765,27 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
     }
   }, [supabase, userId, state.profile]);
 
+  const setOnboardingCompleted = useCallback(async (completed: boolean) => {
+    if (!supabase || !userId) {
+      throw new Error("Connecte-toi pour enregistrer la configuration du compte.");
+    }
+    try {
+      await saveAppState(
+        supabase,
+        userId,
+        toPersistedAppState({ ...state, onboardingCompleted: completed }),
+      );
+      setState((prev) => ({ ...prev, onboardingCompleted: completed }));
+    } catch (error) {
+      setStoreError(
+        error instanceof Error
+          ? error.message
+          : "Impossible d’enregistrer la configuration du compte.",
+      );
+      throw error;
+    }
+  }, [supabase, userId, state]);
+
   const setTheme = useCallback((theme: "dark" | "light") => {
     document.documentElement.dataset.theme = theme;
     setState((prev) => ({ ...prev, theme }));
@@ -811,6 +849,7 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
         acceptFriendRequest,
         declineFriendRequest,
         updateProfile,
+        setOnboardingCompleted,
         setTheme,
         deleteAccount,
       }}

@@ -4,11 +4,18 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MobileShell } from "@/components/layout/MobileShell";
+import { AppLoadingScreen } from "@/components/layout/AppLoadingScreen";
+import { useStartrack } from "@/lib/store";
 import { getSupabaseClient } from "@/lib/supabase";
 
 export default function AuthCallbackPage() {
   const router = useRouter();
+  const { accountLoaded, storeError, userId } = useStartrack();
   const [errorMessage, setErrorMessage] = useState("");
+  const [redirectTarget, setRedirectTarget] = useState<{
+    href: "/" | "/profil/parametres";
+    userId: string;
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -54,20 +61,17 @@ export default function AuthCallbackPage() {
         throw new Error("Le lien de confirmation est invalide ou a expiré.");
       }
       if (emailChange) {
-        if (active) router.replace("/profil/parametres");
+        if (active) {
+          setRedirectTarget({
+            href: "/profil/parametres",
+            userId: data.session.user.id,
+          });
+        }
         return;
       }
 
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("username")
-        .eq("id", data.session.user.id)
-        .maybeSingle();
-      if (profileError) throw profileError;
       if (active) {
-        router.replace(
-          !profile || profile.username === "Startracker" ? "/onboarding" : "/",
-        );
+        setRedirectTarget({ href: "/", userId: data.session.user.id });
       }
     };
 
@@ -84,22 +88,43 @@ export default function AuthCallbackPage() {
     };
   }, [router]);
 
+  useEffect(() => {
+    if (
+      redirectTarget &&
+      accountLoaded &&
+      userId === redirectTarget.userId
+    ) {
+      router.replace(redirectTarget.href);
+    }
+  }, [accountLoaded, redirectTarget, router, userId]);
+
+  if (!errorMessage) {
+    return (
+      <AppLoadingScreen message="Configuration du compte...">
+        {storeError && (
+          <>
+            <p role="alert" className="text-sm text-action-error">{storeError}</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="rounded-full bg-action-main px-5 py-3 text-sm text-bg-light"
+            >
+              Réessayer
+            </button>
+          </>
+        )}
+      </AppLoadingScreen>
+    );
+  }
+
   return (
     <MobileShell showTopBar={false} showNav={false}>
       <div className="space-y-4 pt-12 text-center">
         <h1 className="font-display text-2xl text-text-main">Confirmation du compte</h1>
-        {errorMessage ? (
-          <>
-            <p role="alert" className="text-sm text-action-error">{errorMessage}</p>
-            <Link href="/connexion" className="inline-block rounded-full bg-action-main px-5 py-3 text-sm text-bg-light">
-              Retour à la connexion
-            </Link>
-          </>
-        ) : (
-          <p role="status" className="text-sm text-bg-light/70">
-            Vérification du lien…
-          </p>
-        )}
+        <p role="alert" className="text-sm text-action-error">{errorMessage}</p>
+        <Link href="/connexion" className="inline-block rounded-full bg-action-main px-5 py-3 text-sm text-bg-light">
+          Retour à la connexion
+        </Link>
       </div>
     </MobileShell>
   );

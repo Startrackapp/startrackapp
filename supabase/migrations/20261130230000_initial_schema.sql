@@ -103,6 +103,25 @@ create trigger create_profile_after_signup
   after insert on auth.users
   for each row execute procedure public.create_profile_for_new_user();
 
+insert into public.profiles (id, username, handle)
+select
+  users.id,
+  coalesce(nullif(trim(users.raw_user_meta_data ->> 'username'), ''), 'Startracker'),
+  '@' || coalesce(
+    nullif(
+      trim(both '-' from lower(regexp_replace(
+        coalesce(users.raw_user_meta_data ->> 'username', 'startracker'),
+        '[^a-zA-Z0-9]+',
+        '-',
+        'g'
+      ))),
+      ''
+    ),
+    'startracker'
+  ) || '-' || left(users.id::text, 8)
+from auth.users as users
+on conflict (id) do nothing;
+
 create or replace function public.accept_friend_request(request_id uuid)
 returns void
 language plpgsql

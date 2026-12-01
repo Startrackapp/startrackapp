@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useStartrack } from "@/lib/store";
+import { AppLoadingScreen } from "@/components/layout/AppLoadingScreen";
 
 const PUBLIC_PATHS = new Set([
   "/connexion",
@@ -19,11 +20,18 @@ export function AuthGate({ children }: { children: ReactNode }) {
     configured,
     accountLoaded,
     userId,
+    profile,
+    onboardingCompleted,
     storeError,
     clearStoreError,
   } = useStartrack();
   const isPublicRoute = PUBLIC_PATHS.has(pathname);
   const isAuthForm = pathname === "/connexion" || pathname === "/inscription";
+  const isOnboardingRoute = pathname === "/onboarding";
+  const needsOnboarding =
+    accountLoaded &&
+    (onboardingCompleted === false ||
+      (onboardingCompleted !== true && profile.username.trim() === "Startracker"));
 
   useEffect(() => {
     if (!ready) return;
@@ -35,16 +43,57 @@ export function AuthGate({ children }: { children: ReactNode }) {
       router.replace("/connexion");
       return;
     }
-    if (configured && userId && isAuthForm) router.replace("/");
-  }, [configured, isAuthForm, isPublicRoute, ready, router, userId]);
+    if (configured && userId && accountLoaded && isAuthForm) {
+      router.replace(needsOnboarding ? "/onboarding" : "/");
+      return;
+    }
+    if (
+      configured &&
+      userId &&
+      accountLoaded &&
+      needsOnboarding &&
+      !isOnboardingRoute &&
+      !isPublicRoute
+    ) {
+      router.replace("/onboarding");
+      return;
+    }
+    if (
+      configured &&
+      userId &&
+      accountLoaded &&
+      isOnboardingRoute &&
+      onboardingCompleted === true
+    ) {
+      router.replace("/");
+    }
+  }, [
+    accountLoaded,
+    configured,
+    isAuthForm,
+    isOnboardingRoute,
+    isPublicRoute,
+    needsOnboarding,
+    onboardingCompleted,
+    ready,
+    router,
+    userId,
+  ]);
+
+  if (!ready && pathname === "/auth/callback") {
+    return <>{children}</>;
+  }
 
   if (
     !ready ||
-    (!isPublicRoute && (!configured || !userId || !accountLoaded))
+    (!isPublicRoute && (!configured || !userId || !accountLoaded)) ||
+    (configured && !!userId && isAuthForm) ||
+    (needsOnboarding && !isOnboardingRoute && !isPublicRoute) ||
+    (isOnboardingRoute && onboardingCompleted === true)
   ) {
     if (ready && configured && userId && !accountLoaded && storeError) {
       return (
-        <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-bg-dark px-5 text-center">
+        <AppLoadingScreen message="Configuration du compte...">
           <p role="alert" className="text-sm text-action-error">{storeError}</p>
           <button
             type="button"
@@ -53,13 +102,13 @@ export function AuthGate({ children }: { children: ReactNode }) {
           >
             Réessayer
           </button>
-        </div>
+        </AppLoadingScreen>
       );
     }
     return (
-      <div className="flex min-h-screen items-center justify-center bg-bg-dark px-5 text-center text-sm text-bg-light/70">
-        <p>Chargement de ton compte Startrack…</p>
-      </div>
+      <AppLoadingScreen
+        message={configured && userId && !accountLoaded ? "Configuration du compte..." : undefined}
+      />
     );
   }
 

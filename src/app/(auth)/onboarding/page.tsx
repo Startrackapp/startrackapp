@@ -7,18 +7,22 @@ import { useStartrack } from "@/lib/store";
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { updateProfile, userId } = useStartrack();
+  const { updateProfile, setOnboardingCompleted, userId } = useStartrack();
   const [step, setStep] = useState(1);
   const [pseudo, setPseudo] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [saving, setSaving] = useState(false);
 
   const advance = async (skip = false) => {
-    if (step === 1 && !skip && !pseudo.trim()) return;
+    if (step === 1 && !skip && !pseudo.trim()) {
+      setErrorMessage("Choisis un nom d’utilisateur pour continuer.");
+      return;
+    }
     setErrorMessage("");
     setSaving(true);
     try {
       if (step === 1 && !skip) {
+        await setOnboardingCompleted(false);
         const slug = pseudo
           .trim()
           .normalize("NFD")
@@ -32,7 +36,8 @@ export default function OnboardingPage() {
         });
       }
       if (step >= 4) {
-        router.push("/");
+        await setOnboardingCompleted(true);
+        router.replace("/");
       } else {
         setStep((s) => s + 1);
       }
