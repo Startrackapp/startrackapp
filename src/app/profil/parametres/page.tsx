@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { MobileShell } from "@/components/layout/MobileShell";
 import { useStartrack } from "@/lib/store";
 import { getSupabaseClient } from "@/lib/supabase";
@@ -390,6 +391,12 @@ export default function ParametresPage() {
             </button>
           </div>
         </section>
+        <Link
+          href="/conditions-utilisation"
+          className="inline-flex min-h-10 items-center text-sm text-text-main underline underline-offset-4"
+        >
+          Conditions d’utilisation
+        </Link>
       </div>
 
       {confirmDelete && (
@@ -407,7 +414,7 @@ export default function ParametresPage() {
             className="glass-surface w-full max-w-[353px] rounded-[30px] p-5"
           >
             <h2 id="delete-account-title" className="font-display text-xl text-action-error">
-              Supprimer le compte ?
+              Es-tu sûr de vouloir supprimer ton compte ?
             </h2>
             <p
               id="delete-account-description"
@@ -434,7 +441,7 @@ export default function ParametresPage() {
                 onClick={handleDeleteAccount}
                 className="flex-1 rounded-full bg-action-error px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-action-error/85"
               >
-                Supprimer
+                Supprimer définitivement
               </button>
             </div>
           </section>

@@ -4,7 +4,7 @@ import { useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { MobileShell } from "@/components/layout/MobileShell";
 import { AlbumCard } from "@/components/ui/AlbumCard";
-import { DefaultAvatar } from "@/components/ui/DefaultAvatar";
+import { FriendAvatar } from "@/components/ui/FriendAvatar";
 import { PlusMark } from "@/components/ui/PlusMark";
 import { EditIcon } from "@/components/ui/EditIcon";
 import { SettingsIcon } from "@/components/ui/SettingsIcon";
@@ -60,8 +60,6 @@ export default function ProfilPage() {
       ? profileTheme.textColor
       : `color-mix(in srgb, ${profileTheme.textColor} 25%, transparent)`,
   });
-  const hasCustomAvatar =
-    profile.avatarUrl && !profile.avatarUrl.includes("seed=Luuwzz");
   const collectionTiles: (CollectionEntry | null)[] = [...collection, null];
   const collectionRows: (CollectionEntry | null)[][] = [];
 
@@ -121,24 +119,14 @@ export default function ProfilPage() {
           {/* Avatar + Pseudo */}
           <div className="-ml-1 flex min-h-[109px] items-start gap-4">
             <div className="h-[102px] w-[102px] shrink-0 overflow-hidden rounded-full border-[3px] border-bg-dark bg-[#dfe2e7]">
-              {hasCustomAvatar ? (
-                <img
-                  src={profile.avatarUrl}
-                  alt={profile.username}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div
-                  role="img"
-                  aria-label="Aucune photo de profil"
-                  className="flex h-full w-full items-center justify-center"
-                >
-                  <DefaultAvatar
-                    handle={profile.handle}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-              )}
+              <FriendAvatar
+                friend={{
+                  name: profile.username,
+                  handle: profile.handle,
+                  avatarUrl: profile.avatarUrl ?? "",
+                }}
+                className="h-full w-full object-cover"
+              />
             </div>
             <div className="min-w-0 flex-1 space-y-1 pt-6">
               <h1 className="truncate font-display text-[30px] leading-none text-bg-light">

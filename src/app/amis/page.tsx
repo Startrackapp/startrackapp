@@ -22,7 +22,7 @@ export default function AmisPage() {
           Amis
         </h1>
 
-        <div className="mt-7 flex items-center gap-2.5">
+        <div className="mt-4 flex items-center gap-2.5">
           <input
             type="search"
             value={query}

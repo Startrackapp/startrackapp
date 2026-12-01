@@ -8,8 +8,10 @@ import type { ArtistSummary } from "@/types/startrack";
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { updateProfile, setOnboardingCompleted, userId } = useStartrack();
-  const [step, setStep] = useState(1);
+  const { profile, updateProfile, setOnboardingCompleted, userId } = useStartrack();
+  const [step, setStep] = useState(
+    profile.username.trim() === "Startracker" ? 1 : 2,
+  );
   const [pseudo, setPseudo] = useState("");
   const [favoriteArtists, setFavoriteArtists] = useState<
     (ArtistSummary | null)[]

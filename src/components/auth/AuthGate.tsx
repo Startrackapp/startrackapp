@@ -8,6 +8,7 @@ import { AppLoadingScreen } from "@/components/layout/AppLoadingScreen";
 const PUBLIC_PATHS = new Set([
   "/connexion",
   "/inscription",
+  "/conditions-utilisation",
   "/auth/callback",
   "/reinitialiser-mot-de-passe",
 ]);
@@ -31,7 +32,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const needsOnboarding =
     accountLoaded &&
     (onboardingCompleted === false ||
-      (onboardingCompleted !== true && profile.username.trim() === "Startracker"));
+      (onboardingCompleted !== true &&
+        (profile.username.trim() === "Startracker" ||
+          (profile.topArtists?.length ?? 0) === 0)));
 
   useEffect(() => {
     if (!ready) return;

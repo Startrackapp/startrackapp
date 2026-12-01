@@ -1,15 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MobileShell } from "@/components/layout/MobileShell";
 import { FriendAvatar } from "@/components/ui/FriendAvatar";
 import { useStartrack } from "@/lib/store";
 
 export default function MessageriePage() {
-  const { friends, conversations } = useStartrack();
+  const { friends, conversations, refreshConversations } = useStartrack();
   const [filter, setFilter] = useState("");
   const [newConversationOpen, setNewConversationOpen] = useState(false);
+
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState !== "visible") return;
+      void refreshConversations().catch(() => undefined);
+    };
+    refresh();
+    const intervalId = window.setInterval(refresh, 10000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [refreshConversations]);
 
   const filtered = friends.filter((f) =>
     f.name.toLowerCase().includes(filter.toLowerCase())

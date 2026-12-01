@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { DefaultAvatar } from "@/components/ui/DefaultAvatar";
 import type { Friend } from "@/types/startrack";
 
@@ -5,15 +8,22 @@ export function FriendAvatar({
   friend,
   className = "",
 }: {
-  friend: Friend;
+  friend: Pick<Friend, "name" | "handle" | "avatarUrl">;
   className?: string;
 }) {
-  if (friend.avatarUrl && !friend.avatarUrl.includes("api.dicebear.com")) {
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+  const hasCustomAvatar =
+    friend.avatarUrl &&
+    !friend.avatarUrl.includes("api.dicebear.com") &&
+    failedAvatarUrl !== friend.avatarUrl;
+
+  if (hasCustomAvatar) {
     return (
       <img
         src={friend.avatarUrl}
         alt={friend.name}
         className={className}
+        onError={() => setFailedAvatarUrl(friend.avatarUrl)}
       />
     );
   }

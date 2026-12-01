@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { DefaultAvatar } from "@/components/ui/DefaultAvatar";
 import { ImagePlaceholder } from "@/components/ui/ImagePlaceholder";
 import { AlbumCoverImage } from "@/components/ui/AlbumCoverImage";
+import { FriendAvatar } from "@/components/ui/FriendAvatar";
 import type { Review } from "@/types/startrack";
 
 export function FriendActivityAlbumCard({
@@ -26,8 +26,12 @@ export function FriendActivityAlbumCard({
             {Math.round(review.rating * 2)}/10
           </span>
           <span className="h-6 w-6 overflow-hidden rounded-full border border-bg-dark">
-            <DefaultAvatar
-              handle={review.authorHandle}
+            <FriendAvatar
+              friend={{
+                name: review.authorName,
+                handle: review.authorHandle,
+                avatarUrl: review.authorAvatarUrl ?? "",
+              }}
               className="h-full w-full object-cover"
             />
           </span>

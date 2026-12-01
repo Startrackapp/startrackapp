@@ -29,6 +29,9 @@ import {
 } from "@/lib/profile-theme";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import {
+  loadConversation,
+  loadFriendProfile,
+  loadRecentConversations,
   loadSocialState,
   loadUserData,
   saveAppState,
@@ -125,6 +128,9 @@ interface StartrackContextValue extends StartrackState {
   updateList: (id: string, title: string, bio: string) => void;
   deleteList: (id: string) => void;
   toggleAlbumInList: (listId: string, album: AlbumSummary) => void;
+  refreshFriendProfile: (friendId: string) => Promise<void>;
+  refreshConversations: () => Promise<void>;
+  refreshConversation: (friendId: string) => Promise<void>;
   sendMessage: (
     friendId: string,
     payload: { text?: string; sharedAlbum?: AlbumSummary }
@@ -480,8 +486,10 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
           if (error) throw error;
           const review: Review = {
             id: data.id,
+            authorId: userId,
             authorName: state.profile.username,
             authorHandle: state.profile.handle,
+            authorAvatarUrl: state.profile.avatarUrl ?? "",
             album: input.album,
             rating: input.rating,
             comment: input.comment.trim(),
@@ -654,6 +662,110 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
       }),
     }));
   }, []);
+
+  const refreshConversation = useCallback(
+    async (friendId: string) => {
+      if (!supabase || !userId) {
+        throw new Error("Connecte-toi pour actualiser la conversation.");
+      }
+
+      try {
+        const messages = await loadConversation(supabase, userId, friendId);
+        setState((prev) => {
+          const currentMessages = prev.conversations[friendId] ?? [];
+          if (
+            currentMessages.length === messages.length &&
+            currentMessages.every((message, index) => message.id === messages[index]?.id)
+          ) {
+            return prev;
+          }
+          return {
+            ...prev,
+            conversations: { ...prev.conversations, [friendId]: messages },
+          };
+        });
+      } catch (error) {
+        setStoreError(
+          error instanceof Error
+            ? error.message
+            : "Impossible d’actualiser la conversation.",
+        );
+        throw error;
+      }
+    },
+    [supabase, userId],
+  );
+
+  const refreshConversations = useCallback(async () => {
+    if (!supabase || !userId) {
+      throw new Error("Connecte-toi pour actualiser les conversations.");
+    }
+
+    try {
+      const conversations = await loadRecentConversations(supabase, userId);
+      setState((prev) => {
+        const unchanged = Object.entries(conversations).every(
+          ([friendId, messages]) => {
+            const currentMessages = prev.conversations[friendId] ?? [];
+            return (
+              currentMessages.length === messages.length &&
+              currentMessages.every(
+                (message, index) => message.id === messages[index]?.id,
+              )
+            );
+          },
+        );
+        if (unchanged) return prev;
+        return {
+          ...prev,
+          conversations: { ...prev.conversations, ...conversations },
+        };
+      });
+    } catch (error) {
+      setStoreError(
+        error instanceof Error
+          ? error.message
+          : "Impossible d’actualiser les conversations.",
+      );
+      throw error;
+    }
+  }, [supabase, userId]);
+
+  const refreshFriendProfile = useCallback(
+    async (friendId: string) => {
+      if (!supabase || !userId) {
+        throw new Error("Connecte-toi pour actualiser ce profil.");
+      }
+
+      try {
+        const friend = await loadFriendProfile(supabase, friendId);
+        if (!friend) return;
+
+        setState((prev) => ({
+          ...prev,
+          friends: prev.friends.map((item) =>
+            item.id === friendId ? friend : item,
+          ),
+          friendRequests: prev.friendRequests.map((request) =>
+            request.sender.id === friendId
+              ? { ...request, sender: friend }
+              : request,
+          ),
+          sentFriendRequests: prev.sentFriendRequests.map((item) =>
+            item.id === friendId ? friend : item,
+          ),
+        }));
+      } catch (error) {
+        setStoreError(
+          error instanceof Error
+            ? error.message
+            : "Impossible d’actualiser le profil de cet ami.",
+        );
+        throw error;
+      }
+    },
+    [supabase, userId],
+  );
 
   const sendMessage = useCallback(
     (friendId: string, payload: { text?: string; sharedAlbum?: AlbumSummary }) => {
@@ -885,6 +997,9 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
         updateList,
         deleteList,
         toggleAlbumInList,
+        refreshFriendProfile,
+        refreshConversations,
+        refreshConversation,
         sendMessage,
         sendFriendRequest,
         acceptFriendRequest,

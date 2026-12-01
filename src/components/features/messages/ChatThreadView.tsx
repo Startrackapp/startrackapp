@@ -1,18 +1,45 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { FriendAvatar } from "@/components/ui/FriendAvatar";
 import { useStartrack } from "@/lib/store";
 
 export function ChatThreadView({ friendId }: { friendId: string }) {
-  const { friends, conversations, trackedAlbums, toggleListenlist, sendMessage } = useStartrack();
+  const {
+    friends,
+    conversations,
+    trackedAlbums,
+    toggleListenlist,
+    refreshConversation,
+    sendMessage,
+  } = useStartrack();
   const [text, setText] = useState("");
   const [shareMenuOpen, setShareMenuOpen] = useState(false);
 
   const friend = friends.find((f) => f.id === friendId) ?? friends[0];
+  const activeFriendId = friend?.id;
   const msgs = conversations[friend?.id ?? friendId] ?? [];
   const albumsToShare = Object.values(trackedAlbums).map((entry) => entry.album);
+
+  useEffect(() => {
+    if (!activeFriendId) return;
+
+    const refresh = () => {
+      if (document.visibilityState !== "visible") return;
+      void refreshConversation(activeFriendId).catch(() => undefined);
+    };
+    refresh();
+    const intervalId = window.setInterval(refresh, 5000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [activeFriendId, refreshConversation]);
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();

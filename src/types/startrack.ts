@@ -42,8 +42,10 @@ export interface ArtistDetail extends ArtistSummary {
 
 export interface Review {
   id: string;
+  authorId?: string;
   authorName: string;
   authorHandle: string;
+  authorAvatarUrl?: string;
   album: AlbumSummary;
   rating: number;
   comment: string;
@@ -79,6 +81,11 @@ export interface Friend {
   handle: string;
   bio: string;
   avatarUrl: string;
+  bannerUrl?: string;
+  primaryColor?: string;
+  textColor?: string;
+  topArtists?: ArtistSummary[];
+  topAlbums?: AlbumSummary[];
 }
 
 export interface FriendRequest {

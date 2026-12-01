@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { DefaultAvatar } from "@/components/ui/DefaultAvatar";
+import { FriendAvatar } from "@/components/ui/FriendAvatar";
 import { useStartrack } from "@/lib/store";
 
 interface MobileTopBarProps {
@@ -103,8 +103,8 @@ export function MobileTopBar({ title, showBell = true }: MobileTopBarProps) {
                 <div className="space-y-3">
                   {friendRequests.map(({ id, sender }) => (
                     <div key={id} className="flex items-center gap-2.5">
-                      <DefaultAvatar
-                        handle={sender.handle}
+                      <FriendAvatar
+                        friend={sender}
                         className="h-9 w-9 shrink-0 rounded-full object-cover"
                       />
                       <div className="min-w-0 flex-1">

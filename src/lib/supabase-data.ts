@@ -106,6 +106,11 @@ function mapFriend(row: ProfileRow): Friend {
     handle: row.handle,
     bio: row.bio,
     avatarUrl: row.avatar_url,
+    bannerUrl: row.banner_url,
+    primaryColor: row.primary_color,
+    textColor: row.text_color,
+    topArtists: row.top_artists ?? [],
+    topAlbums: row.top_albums ?? [],
   };
 }
 
@@ -113,8 +118,10 @@ function mapReview(row: ReviewRow): Review {
   const author = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
   return {
     id: row.id,
+    authorId: row.author_id,
     authorName: author?.username ?? "Startracker",
     authorHandle: author?.handle ?? "",
+    authorAvatarUrl: author?.avatar_url ?? "",
     album: row.album,
     rating: Number(row.rating),
     comment: row.comment,
@@ -122,6 +129,20 @@ function mapReview(row: ReviewRow): Review {
     tags: row.tags ?? [],
     createdAt: new Date(row.created_at).toLocaleDateString("fr-FR"),
   };
+}
+
+export async function loadFriendProfile(
+  supabase: SupabaseClient,
+  friendId: string,
+): Promise<Friend | null> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select(PROFILE_COLUMNS)
+    .eq("id", friendId)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data ? mapFriend(data as ProfileRow) : null;
 }
 
 function mapMessage(row: MessageRow, userId: string): ChatMessage {
@@ -144,7 +165,7 @@ export async function loadSocialState(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<SocialState> {
-  const [friendshipResult, reviewResult, messageResult] = await Promise.all([
+  const [friendshipResult, reviewResult, conversations] = await Promise.all([
     supabase
       .from("friendships")
       .select("id,requester_id,addressee_id,accepted_at")
@@ -156,17 +177,11 @@ export async function loadSocialState(
       )
       .order("created_at", { ascending: false })
       .limit(250),
-    supabase
-      .from("messages")
-      .select("id,sender_id,recipient_id,text,shared_album,created_at")
-      .or(`sender_id.eq.${userId},recipient_id.eq.${userId}`)
-      .order("created_at", { ascending: true })
-      .limit(500),
+    loadRecentConversations(supabase, userId),
   ]);
 
   if (friendshipResult.error) throw friendshipResult.error;
   if (reviewResult.error) throw reviewResult.error;
-  if (messageResult.error) throw messageResult.error;
 
   const friendships = (friendshipResult.data ?? []) as FriendshipRow[];
   const profilesById = new Map<string, ProfileRow>();
@@ -207,13 +222,6 @@ export async function loadSocialState(
     }
   }
 
-  const conversations: Record<string, ChatMessage[]> = {};
-  for (const row of (messageResult.data ?? []) as MessageRow[]) {
-    const friendId = row.sender_id === userId ? row.recipient_id : row.sender_id;
-    conversations[friendId] ??= [];
-    conversations[friendId].push(mapMessage(row, userId));
-  }
-
   return {
     reviews: ((reviewResult.data ?? []) as ReviewRow[]).map(mapReview),
     friends,
@@ -221,6 +229,48 @@ export async function loadSocialState(
     sentFriendRequests,
     conversations,
   };
+}
+
+export async function loadRecentConversations(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<Record<string, ChatMessage[]>> {
+  const { data, error } = await supabase
+    .from("messages")
+    .select("id,sender_id,recipient_id,text,shared_album,created_at")
+    .or(`sender_id.eq.${userId},recipient_id.eq.${userId}`)
+    .order("created_at", { ascending: false })
+    .limit(500);
+
+  if (error) throw error;
+
+  const conversations: Record<string, ChatMessage[]> = {};
+  for (const row of ((data ?? []) as MessageRow[]).reverse()) {
+    const friendId = row.sender_id === userId ? row.recipient_id : row.sender_id;
+    conversations[friendId] ??= [];
+    conversations[friendId].push(mapMessage(row, userId));
+  }
+  return conversations;
+}
+
+export async function loadConversation(
+  supabase: SupabaseClient,
+  userId: string,
+  friendId: string,
+): Promise<ChatMessage[]> {
+  const { data, error } = await supabase
+    .from("messages")
+    .select("id,sender_id,recipient_id,text,shared_album,created_at")
+    .or(
+      `and(sender_id.eq.${userId},recipient_id.eq.${friendId}),and(sender_id.eq.${friendId},recipient_id.eq.${userId})`,
+    )
+    .order("created_at", { ascending: false })
+    .limit(500);
+
+  if (error) throw error;
+  return ((data ?? []) as MessageRow[])
+    .reverse()
+    .map((row) => mapMessage(row, userId));
 }
 
 export async function loadUserData(

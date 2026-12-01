@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { FriendAvatar } from "@/components/ui/FriendAvatar";
 import { useStartrack } from "@/lib/store";
+import { getProfileTheme } from "@/lib/profile-theme";
 import type {
   AlbumSummary,
-  ArtistDetail,
   ArtistSummary,
   Review,
 } from "@/types/startrack";
@@ -14,75 +14,47 @@ import type {
 type ProfileTab = "profil" | "activite" | "collection";
 
 export function FriendProfileView({ friendId }: { friendId: string }) {
-  const { friends, friendRequests, reviews } = useStartrack();
+  const { friends, friendRequests, reviews, refreshFriendProfile } = useStartrack();
   const [tab, setTab] = useState<ProfileTab>("profil");
-  const [artistResult, setArtistResult] = useState<{
-    key: string;
-    artists?: ArtistSummary[];
-    error?: string;
-  }>({ key: "" });
 
   const friend =
     friends.find((item) => item.id === friendId) ??
     friendRequests.find((request) => request.sender.id === friendId)?.sender;
+  const profileTheme = getProfileTheme(friend ?? {});
   const friendReviews = reviews.filter(
-    (review) => review.authorHandle === friend?.handle,
+    (review) =>
+      review.authorId === friendId ||
+      (!review.authorId && review.authorHandle === friend?.handle),
   );
-  const artistIdsKey = [
-    ...new Set(
-      friendReviews
-        .map((review) => review.album.artistId)
-        .filter((artistId) => artistId && artistId !== "0"),
-    ),
-  ]
-    .slice(0, 4)
-    .join(",");
-  const artistsLoading = Boolean(
-    artistIdsKey && artistResult.key !== artistIdsKey,
-  );
-  const topArtists =
-    artistResult.key === artistIdsKey ? artistResult.artists ?? [] : [];
-  const artistsError =
-    artistResult.key === artistIdsKey ? artistResult.error ?? "" : "";
+  const topArtists: ArtistSummary[] = friend?.topArtists ?? [];
+  const topAlbums: AlbumSummary[] =
+    friend?.topAlbums?.length
+      ? friend.topAlbums.slice(0, 4)
+      : friendReviews.slice(0, 4).map((review) => review.album);
 
   useEffect(() => {
-    if (!artistIdsKey) return;
-
-    const controller = new AbortController();
-    const artistIds = artistIdsKey.split(",");
-
-    const loadArtists = async () => {
-      try {
-        const artists = await Promise.all(
-          artistIds.map(async (artistId) => {
-            const response = await fetch(`/api/deezer/artist/${artistId}`, {
-              signal: controller.signal,
-            });
-            const data = (await response.json()) as ArtistDetail & {
-              error?: string;
-            };
-            if (!response.ok || data.error) {
-              throw new Error(data.error ?? "Impossible de charger cet artiste.");
-            }
-            return data;
-          }),
-        );
-        setArtistResult({ key: artistIdsKey, artists });
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        setArtistResult({
-          key: artistIdsKey,
-          error:
-            error instanceof Error
-              ? error.message
-              : "Impossible de charger les artistes.",
+    let refreshing = false;
+    const refresh = () => {
+      if (document.visibilityState !== "visible" || refreshing) return;
+      refreshing = true;
+      void refreshFriendProfile(friendId)
+        .catch(() => undefined)
+        .finally(() => {
+          refreshing = false;
         });
-      }
     };
 
-    void loadArtists();
-    return () => controller.abort();
-  }, [artistIdsKey]);
+    refresh();
+    const intervalId = window.setInterval(refresh, 15000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [friendId, refreshFriendProfile]);
 
   if (!friend) {
     return (
@@ -93,8 +65,18 @@ export function FriendProfileView({ friendId }: { friendId: string }) {
   }
 
   return (
-    <div>
-      <div className="relative h-[205px] w-full overflow-hidden bg-gradient-to-b from-bg-light via-[#b8b5a9] to-bg-dark">
+    <div style={profileTheme.style}>
+      <div
+        className="relative h-[205px] w-full overflow-hidden bg-gradient-to-b from-bg-light via-[#b8b5a9] to-bg-dark"
+        style={{ backgroundColor: profileTheme.primaryColor }}
+      >
+        {friend.bannerUrl && (
+          <img
+            src={friend.bannerUrl}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover opacity-80"
+          />
+        )}
         <div className="absolute inset-0 bg-gradient-to-b from-transparent to-bg-dark" />
         <Link
           href={`/messages/${friend.id}`}
@@ -166,16 +148,6 @@ export function FriendProfileView({ friendId }: { friendId: string }) {
               <h2 className="font-display text-[22px] text-bg-light">
                 Top artistes
               </h2>
-              {artistsLoading && (
-                <p role="status" className="text-xs text-bg-light/60">
-                  Chargement...
-                </p>
-              )}
-              {artistsError && (
-                <p role="alert" className="text-xs text-action-error">
-                  {artistsError}
-                </p>
-              )}
               {topArtists.length > 0 ? (
                 <div className="grid grid-cols-4 gap-2.5">
                   {topArtists.map((artist) => (
@@ -198,12 +170,9 @@ export function FriendProfileView({ friendId }: { friendId: string }) {
                   ))}
                 </div>
               ) : (
-                !artistsLoading &&
-                !artistsError && (
-                  <p className="text-xs text-bg-light/60">
-                    Aucun artiste favori pour le moment.
-                  </p>
-                )
+                <p className="text-xs text-bg-light/60">
+                  Aucun artiste favori pour le moment.
+                </p>
               )}
             </section>
 
@@ -211,13 +180,10 @@ export function FriendProfileView({ friendId }: { friendId: string }) {
               <h2 className="font-display text-[22px] text-bg-light">
                 Top albums
               </h2>
-              {friendReviews.length > 0 ? (
+              {topAlbums.length > 0 ? (
                 <div className="grid grid-cols-4 gap-2.5">
-                  {friendReviews.slice(0, 4).map((review) => (
-                    <FriendAlbumCard
-                      key={review.id}
-                      album={review.album}
-                    />
+                  {topAlbums.map((album) => (
+                    <FriendAlbumCard key={album.id} album={album} />
                   ))}
                 </div>
               ) : (

@@ -7,6 +7,7 @@ import {
   getSupabaseClient,
   isSupabaseConfigured,
 } from "@/lib/supabase";
+import { TERMS_VERSION } from "@/lib/terms";
 
 export default function InscriptionPage() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -29,9 +30,18 @@ export default function InscriptionPage() {
             setErrorMessage("");
             const form = e.currentTarget;
             const formData = new FormData(form);
+            const username = formData.get("username")?.toString().trim() ?? "";
             const email = formData.get("email")?.toString().trim() ?? "";
             const password = formData.get("password")?.toString() ?? "";
             const confirmation = formData.get("confirm-password")?.toString() ?? "";
+            if (username.length < 2 || username.length > 30) {
+              setErrorMessage("Le nom d’utilisateur doit contenir entre 2 et 30 caractères.");
+              return;
+            }
+            if (!acceptedTerms) {
+              setErrorMessage("Confirme avoir au moins 16 ans et accepte les conditions d’utilisation.");
+              return;
+            }
             if (password !== confirmation) {
               setErrorMessage("Les mots de passe ne correspondent pas.");
               return;
@@ -51,6 +61,11 @@ export default function InscriptionPage() {
                 email,
                 password,
                 options: {
+                  data: {
+                    username,
+                    terms_accepted_at: new Date().toISOString(),
+                    terms_version: TERMS_VERSION,
+                  },
                   emailRedirectTo: `${window.location.origin}/auth/callback`,
                 },
               });
@@ -86,6 +101,19 @@ export default function InscriptionPage() {
             </p>
           )}
           <label className="flex flex-col gap-3 text-sm text-bg-light">
+            <span>Nom d’utilisateur</span>
+            <input
+              type="text"
+              name="username"
+              autoComplete="username"
+              minLength={2}
+              maxLength={30}
+              required
+              placeholder="Nom d’utilisateur"
+              className="h-10 w-full rounded-full bg-bg-light px-3 text-sm text-text-form outline-none placeholder:text-text-form/90"
+            />
+          </label>
+          <label className="flex flex-col gap-3 text-sm text-bg-light">
             <span>Adresse mail</span>
             <input
               type="email"
@@ -115,7 +143,15 @@ export default function InscriptionPage() {
               required
               className="h-5 w-5 appearance-none rounded-full border-2 border-text-main bg-bg-light checked:bg-text-main"
             />
-            <span>J’accepte les conditions d’utilisation</span>
+            <span>
+              J’ai au moins 16 ans et j’accepte les{" "}
+              <Link
+                href="/conditions-utilisation"
+                className="text-text-main underline underline-offset-2"
+              >
+                conditions d’utilisation
+              </Link>
+            </span>
           </label>
 
           <button

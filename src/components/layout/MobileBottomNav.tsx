@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { DefaultAvatar } from "@/components/ui/DefaultAvatar";
+import { FriendAvatar } from "@/components/ui/FriendAvatar";
 import { useStartrack } from "@/lib/store";
 
 export function MobileBottomNav() {
@@ -21,8 +21,6 @@ export function MobileBottomNav() {
   const isMessages = pathname.startsWith("/messages");
   const isProfile =
     pathname.startsWith("/profil") || pathname.startsWith("/amis");
-  const hasCustomAvatar =
-    profile.avatarUrl && !profile.avatarUrl.includes("seed=Luuwzz");
 
   return (
     <nav
@@ -95,15 +93,14 @@ export function MobileBottomNav() {
         className="rounded-full p-2 transition-transform hover:scale-105"
       >
         <div className="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border border-white/40 bg-[#dfe2e7]">
-          {hasCustomAvatar ? (
-            <img
-              src={profile.avatarUrl}
-              alt={profile.username}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <DefaultAvatar handle={profile.handle} className="h-full w-full object-cover" />
-          )}
+          <FriendAvatar
+            friend={{
+              name: profile.username,
+              handle: profile.handle,
+              avatarUrl: profile.avatarUrl ?? "",
+            }}
+            className="h-full w-full object-cover"
+          />
         </div>
       </Link>
     </nav>

@@ -2,16 +2,18 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { DefaultAvatar } from "@/components/ui/DefaultAvatar";
 import { ShareModal } from "@/components/features/album/ShareModal";
 import { MobileShell } from "@/components/layout/MobileShell";
 import { ImagePlaceholder } from "@/components/ui/ImagePlaceholder";
+import { FriendAvatar } from "@/components/ui/FriendAvatar";
 import { useStartrack } from "@/lib/store";
 import type { Review } from "@/types/startrack";
 
 interface FriendActivityGroup {
+  authorId?: string;
   authorHandle: string;
   authorName: string;
+  authorAvatarUrl?: string;
   reviews: Review[];
 }
 
@@ -19,13 +21,16 @@ function groupByFriend(reviews: Review[]) {
   const groups = new Map<string, FriendActivityGroup>();
 
   for (const review of reviews) {
-    const group = groups.get(review.authorHandle);
+    const key = review.authorId ?? review.authorHandle;
+    const group = groups.get(key);
     if (group) {
       group.reviews.push(review);
     } else {
-      groups.set(review.authorHandle, {
+      groups.set(key, {
+        authorId: review.authorId,
         authorHandle: review.authorHandle,
         authorName: review.authorName,
+        authorAvatarUrl: review.authorAvatarUrl,
         reviews: [review],
       });
     }
@@ -35,9 +40,16 @@ function groupByFriend(reviews: Review[]) {
 }
 
 export default function ActivitePage() {
-  const { profile, reviews } = useStartrack();
+  const { profile, friends, reviews } = useStartrack();
+  const friendIds = new Set(friends.map((friend) => friend.id));
+  const friendHandles = new Set(friends.map((friend) => friend.handle));
   const friendGroups = groupByFriend(
-    reviews.filter((review) => review.authorHandle !== profile.handle),
+    reviews.filter(
+      (review) =>
+        review.authorHandle !== profile.handle &&
+        (friendIds.has(review.authorId ?? "") ||
+          friendHandles.has(review.authorHandle)),
+    ),
   );
 
   return (
@@ -57,18 +69,26 @@ export default function ActivitePage() {
         ) : (
           <div className="mt-5 space-y-3 pb-4">
             {friendGroups.map((group) => (
-              <section key={group.authorHandle} className="space-y-2">
-                <div className="flex items-center gap-3 px-1">
-                  <div className="h-[34px] w-[34px] shrink-0 overflow-hidden rounded-full bg-[#dfe2e7]">
-                    <DefaultAvatar
-                      handle={group.authorHandle}
-                      className="h-full w-full object-cover"
-                    />
+              <section key={group.authorId ?? group.authorHandle} className="space-y-2">
+                {group.authorId ? (
+                  <Link
+                    href={`/amis/${group.authorId}`}
+                    aria-label={`Voir le profil de ${group.authorName}`}
+                    className="flex items-center gap-3 px-1"
+                  >
+                    <ActivityAuthorAvatar group={group} />
+                    <h2 className="font-display text-[20px] leading-tight text-text-main">
+                      {group.authorName}
+                    </h2>
+                  </Link>
+                ) : (
+                  <div className="flex items-center gap-3 px-1">
+                    <ActivityAuthorAvatar group={group} />
+                    <h2 className="font-display text-[20px] leading-tight text-text-main">
+                      {group.authorName}
+                    </h2>
                   </div>
-                  <h2 className="font-display text-[20px] leading-tight text-text-main">
-                    {group.authorName}
-                  </h2>
-                </div>
+                )}
 
                 <div className="space-y-2.5">
                   {group.reviews.map((review) => (
@@ -81,6 +101,21 @@ export default function ActivitePage() {
         )}
       </div>
     </MobileShell>
+  );
+}
+
+function ActivityAuthorAvatar({ group }: { group: FriendActivityGroup }) {
+  return (
+    <span className="h-[34px] w-[34px] shrink-0 overflow-hidden rounded-full bg-[#dfe2e7]">
+      <FriendAvatar
+        friend={{
+          name: group.authorName,
+          handle: group.authorHandle,
+          avatarUrl: group.authorAvatarUrl ?? "",
+        }}
+        className="h-full w-full object-cover"
+      />
+    </span>
   );
 }
 

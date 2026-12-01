@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import { MobileShell } from "@/components/layout/MobileShell";
-import { DefaultAvatar } from "@/components/ui/DefaultAvatar";
+import { FriendAvatar } from "@/components/ui/FriendAvatar";
 import { PlusMark } from "@/components/ui/PlusMark";
 import { useStartrack } from "@/lib/store";
 import { getProfileTheme } from "@/lib/profile-theme";
@@ -62,7 +62,6 @@ function ProfileEditor() {
   const avatarInput = useRef<HTMLInputElement>(null);
   const bannerInput = useRef<HTMLInputElement>(null);
 
-  const showAvatar = avatarUrl && !avatarUrl.includes("seed=Luuwzz");
   const profileTheme = getProfileTheme({ primaryColor, textColor });
 
   const readImage = (
@@ -184,18 +183,10 @@ function ProfileEditor() {
                 onClick={() => avatarInput.current?.click()}
                 className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#dfe2e7] text-[#697077]"
               >
-                {showAvatar ? (
-                  <img
-                    src={avatarUrl}
-                    alt=""
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <DefaultAvatar
-                    handle={handle}
-                    className="h-full w-full object-cover"
-                  />
-                )}
+                <FriendAvatar
+                  friend={{ name: username, handle, avatarUrl }}
+                  className="h-full w-full object-cover"
+                />
               </button>
               <span className="glass-circle pointer-events-none absolute -right-1 bottom-0 flex h-10 w-10 items-center justify-center rounded-full">
                 <img src="/icons/photo.svg" alt="" width="22" height="18" />
@@ -210,18 +201,18 @@ function ProfileEditor() {
             </div>
             <div className="min-w-0 flex-1 space-y-2 text-[13px] leading-4">
               <label className="flex items-center gap-1">
-                <span className="shrink-0 font-display text-[#697077]">Pseudo :</span>
+                <span className="shrink-0 font-display text-[#697077]">Nom d’utilisateur :</span>
                 <input
-                  aria-label="Pseudo"
+                  aria-label="Nom d’utilisateur"
                   value={username}
                   onChange={(event) => setUsername(event.target.value)}
                   className="min-w-0 w-full bg-transparent font-display text-bg-light outline-none"
                 />
               </label>
               <label className="flex items-center gap-1">
-                <span className="shrink-0 text-[#697077]">Nom d’utilisateur :</span>
+                <span className="shrink-0 text-[#697077]">Identifiant public :</span>
                 <input
-                  aria-label="Nom d’utilisateur"
+                  aria-label="Identifiant public"
                   value={handle}
                   onChange={(event) => setHandle(event.target.value)}
                   className="min-w-0 w-full bg-transparent text-bg-light outline-none"
