@@ -10,7 +10,9 @@ export function ArtistDetailView({ artist }: { artist: ArtistDetail }) {
   const {
     trackedAlbums,
     followedArtists,
+    listenlist,
     toggleFollowArtist,
+    toggleListenlist,
   } = useStartrack();
   const [shareMessage, setShareMessage] = useState("");
 
@@ -121,9 +123,31 @@ export function ArtistDetailView({ artist }: { artist: ArtistDetail }) {
 
         {/* 3-col discography grid */}
         <div className="grid grid-cols-3 gap-2.5">
-          {artist.albums.map((album) => (
-            <AlbumCard key={album.id} album={album} variant="minimal" />
-          ))}
+          {artist.albums.map((album) => {
+            const inListenlist = listenlist.some((item) => item.id === album.id);
+            return (
+              <div key={album.id} className="relative min-w-0">
+                <AlbumCard album={album} variant="minimal" />
+                <button
+                  type="button"
+                  onClick={() => toggleListenlist(album)}
+                  aria-label={
+                    inListenlist
+                      ? `Retirer ${album.title} de la Listenlist`
+                      : `Ajouter ${album.title} à la Listenlist`
+                  }
+                  aria-pressed={inListenlist}
+                  className={`glass-circle absolute left-1.5 top-1.5 z-10 flex h-7 w-7 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                    inListenlist
+                      ? "!bg-bg-light !border-bg-light text-bg-dark"
+                      : "bg-bg-dark/70 text-bg-light"
+                  }`}
+                >
+                  <HeartIcon filled={inListenlist} />
+                </button>
+              </div>
+            );
+          })}
         </div>
 
         <section className="space-y-2 pt-2">
@@ -138,14 +162,14 @@ export function ArtistDetailView({ artist }: { artist: ArtistDetail }) {
   );
 }
 
-function HeartIcon() {
+function HeartIcon({ filled = false }: { filled?: boolean }) {
   return (
     <svg
       aria-hidden="true"
       width="18"
       height="18"
       viewBox="0 0 20 18"
-      fill="none"
+      fill={filled ? "currentColor" : "none"}
       stroke="currentColor"
       strokeWidth="2"
       strokeLinecap="round"

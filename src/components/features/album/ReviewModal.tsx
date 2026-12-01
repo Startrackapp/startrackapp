@@ -1,11 +1,188 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { AlbumSummary, Review, Track } from "@/types/startrack";
 import { useStartrack } from "@/lib/store";
 import { StarIcon } from "@/components/ui/RatingStars";
 
 const AVAILABLE_TAGS = ["Chef-d'œuvre", "En boucle", "Chill", "Émouvant", "Énergie"];
+
+interface ReviewCommentEditorProps {
+  comment: string;
+  selectedTrack: string;
+  onCommentChange: (comment: string) => void;
+  onRemoveTrack: () => void;
+}
+
+function ReviewCommentEditor({
+  comment,
+  selectedTrack,
+  onCommentChange,
+  onRemoveTrack,
+}: ReviewCommentEditorProps) {
+  const editorRef = useRef<HTMLDivElement>(null);
+  const selectionRef = useRef<Range | null>(null);
+  const removeTrackRef = useRef(onRemoveTrack);
+  const initialValuesRef = useRef({ comment, selectedTrack });
+
+  useEffect(() => {
+    removeTrackRef.current = onRemoveTrack;
+  }, [onRemoveTrack]);
+
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.textContent = initialValuesRef.current.comment;
+    syncTrackChip(
+      editor,
+      initialValuesRef.current.selectedTrack,
+      removeTrackRef.current,
+      null,
+    );
+  }, []);
+
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    const range =
+      selectionRef.current &&
+      editor.contains(selectionRef.current.commonAncestorContainer)
+        ? selectionRef.current
+        : null;
+    const caret = syncTrackChip(
+      editor,
+      selectedTrack,
+      removeTrackRef.current,
+      range,
+    );
+    if (caret) selectionRef.current = caret;
+  }, [selectedTrack]);
+
+  const rememberSelection = () => {
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    if (!editor || !selection?.rangeCount) return;
+
+    const range = selection.getRangeAt(0);
+    if (editor.contains(range.commonAncestorContainer)) {
+      selectionRef.current = range.cloneRange();
+    }
+  };
+
+  const handleInput = () => {
+    const editor = editorRef.current;
+    if (!editor) return;
+
+    const textOnly = editor.cloneNode(true) as HTMLDivElement;
+    textOnly
+      .querySelectorAll("[data-track-chip], [data-track-spacer]")
+      .forEach((node) => node.remove());
+    onCommentChange(textOnly.innerText);
+    rememberSelection();
+  };
+
+  return (
+    <div className="relative">
+      <div
+        ref={editorRef}
+        contentEditable
+        suppressContentEditableWarning
+        role="textbox"
+        aria-label="Commentaires"
+        aria-multiline="true"
+        onInput={handleInput}
+        onKeyUp={rememberSelection}
+        onMouseUp={rememberSelection}
+        onFocus={rememberSelection}
+        onBlur={rememberSelection}
+        className="min-h-[120px] w-full whitespace-pre-wrap break-words rounded-[20px] bg-transparent text-sm text-bg-light outline-none"
+      />
+      {!comment.trim() && (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute left-0 text-sm text-bg-light/40 ${
+            selectedTrack ? "top-8" : "top-0"
+          }`}
+        >
+          Écris tes pensées ici...
+        </span>
+      )}
+    </div>
+  );
+}
+
+function syncTrackChip(
+  editor: HTMLDivElement,
+  selectedTrack: string,
+  onRemoveTrack: () => void,
+  savedRange: Range | null,
+): Range | null {
+  const existingChip = editor.querySelector<HTMLElement>("[data-track-chip]");
+  if (!selectedTrack) {
+    existingChip?.remove();
+    editor.querySelector("[data-track-spacer]")?.remove();
+    return null;
+  }
+
+  if (existingChip) {
+    const title = existingChip.querySelector("[data-track-title]");
+    if (title) title.textContent = selectedTrack;
+    return null;
+  }
+
+  const chip = document.createElement("span");
+  chip.dataset.trackChip = "true";
+  chip.contentEditable = "false";
+  chip.className =
+    "inline-flex max-w-full items-center gap-1.5 rounded-full border border-action-main/35 bg-action-main/10 px-3 py-1 align-middle text-xs text-action-main";
+  const icon = document.createElement("span");
+  icon.setAttribute("aria-hidden", "true");
+  icon.textContent = "♫";
+  const title = document.createElement("span");
+  title.dataset.trackTitle = "true";
+  title.className = "truncate";
+  title.textContent = selectedTrack;
+  chip.append(icon, title);
+
+  const removeButton = document.createElement("button");
+  removeButton.type = "button";
+  removeButton.setAttribute("aria-label", "Retirer le morceau ciblé");
+  removeButton.className = "ml-1 leading-none";
+  removeButton.textContent = "×";
+  removeButton.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    onRemoveTrack();
+  });
+  chip.appendChild(removeButton);
+
+  const spacer = document.createElement("span");
+  spacer.dataset.trackSpacer = "true";
+  spacer.contentEditable = "false";
+  spacer.textContent = "\u00a0";
+
+  const range =
+    savedRange && editor.contains(savedRange.commonAncestorContainer)
+      ? savedRange.cloneRange()
+      : null;
+  if (range) {
+    range.collapse(false);
+    range.insertNode(chip);
+    const afterChip = document.createRange();
+    afterChip.setStartAfter(chip);
+    afterChip.collapse(true);
+    afterChip.insertNode(spacer);
+
+    const caret = document.createRange();
+    caret.setStartAfter(spacer);
+    caret.collapse(true);
+    return caret.cloneRange();
+  } else {
+    editor.insertBefore(spacer, editor.firstChild);
+    editor.insertBefore(chip, spacer);
+  }
+  return null;
+}
 
 interface ReviewModalProps {
   album: AlbumSummary;
@@ -148,28 +325,11 @@ export function ReviewModal({
           )}
 
           <div className="rounded-[20px] border border-white/15 bg-[#2B2B2B] p-3.5 focus-within:border-text-main">
-            {selectedTrack && (
-              <div className="mb-2 flex">
-                <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-action-main/35 bg-action-main/10 px-3 py-1 text-xs text-action-main">
-                  <span aria-hidden="true">♫</span>
-                  <span className="truncate">{selectedTrack}</span>
-                  <button
-                    type="button"
-                    aria-label="Retirer le morceau ciblé"
-                    onClick={() => setSelectedTrack("")}
-                    className="ml-1 leading-none"
-                  >
-                    ×
-                  </button>
-                </span>
-              </div>
-            )}
-            <textarea
-              rows={4}
-              value={comment}
-              onChange={(event) => setComment(event.target.value)}
-              placeholder="Écris tes pensées ici..."
-              className="w-full resize-y bg-transparent p-0 text-sm text-bg-light placeholder:text-bg-light/40 outline-none"
+            <ReviewCommentEditor
+              comment={comment}
+              selectedTrack={selectedTrack}
+              onCommentChange={setComment}
+              onRemoveTrack={() => setSelectedTrack("")}
             />
           </div>
 

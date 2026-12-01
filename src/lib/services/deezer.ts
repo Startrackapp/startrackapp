@@ -110,16 +110,34 @@ async function getRecentDeezerReleases(
   releaseWindowStart.setUTCDate(releaseWindowStart.getUTCDate() - 90);
   const earliestReleaseDate = releaseWindowStart.toISOString().slice(0, 10);
   const latestReleaseDate = today.toISOString().slice(0, 10);
-  const artists = chartArtists.slice(0, 16);
+  const artistsById = new Map<number, DeezerArtistRaw>();
+  const candidateCount = Math.max(chartArtists.length, chartAlbums.length);
 
-  const artistAlbums = await Promise.all(
-    artists.map(async (artist) => ({
-      artist,
-      albums: await fetchDeezer<{ data?: DeezerAlbumRaw[] }>(
-        `/artist/${artist.id}/albums?limit=50`,
-      ),
-    })),
-  );
+  for (let index = 0; index < candidateCount && artistsById.size < 48; index += 1) {
+    for (const artist of [chartArtists[index], chartAlbums[index]?.artist]) {
+      if (artist && !artistsById.has(artist.id)) {
+        artistsById.set(artist.id, artist);
+        if (artistsById.size === 48) break;
+      }
+    }
+  }
+
+  const artists = [...artistsById.values()];
+  const artistAlbums: Array<{
+    artist: DeezerArtistRaw;
+    albums: { data?: DeezerAlbumRaw[] };
+  }> = [];
+  for (let index = 0; index < artists.length; index += 8) {
+    const batch = await Promise.all(
+      artists.slice(index, index + 8).map(async (artist) => ({
+        artist,
+        albums: await fetchDeezer<{ data?: DeezerAlbumRaw[] }>(
+          `/artist/${artist.id}/albums?limit=50`,
+        ),
+      })),
+    );
+    artistAlbums.push(...batch);
+  }
 
   const isRecentAlbum = (raw: DeezerAlbumRaw) =>
     raw.record_type !== "single" &&
@@ -166,7 +184,7 @@ export async function getHomeCatalog(): Promise<{
     albums?: { data?: DeezerAlbumRaw[] };
     artists?: { data?: DeezerArtistRaw[] };
     tracks?: { data?: DeezerChartTrackRaw[] };
-  }>("/chart/0?limit=24");
+  }>("/chart/0?limit=100");
   const chartAlbumData = chartRes.albums?.data ?? [];
   const newReleases = await getRecentDeezerReleases(
     chartRes.artists?.data ?? [],
@@ -188,7 +206,9 @@ export async function getHomeCatalog(): Promise<{
     chartAlbums.length > 6
       ? chartAlbums.slice(6, 15)
       : [...newReleases].reverse().slice(0, 6);
-  const topArtists = (chartRes.artists?.data ?? []).map(mapArtist);
+  const topArtists = (chartRes.artists?.data ?? [])
+    .slice(0, 24)
+    .map(mapArtist);
 
   return { newReleases, recommended, trending, topArtists };
 }
