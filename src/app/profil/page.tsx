@@ -386,6 +386,12 @@ export default function ProfilPage() {
                           href={`/album/${rev.album.id}`}
                           className="line-clamp-2 min-w-0 flex-1 text-[10px] leading-[1.3] text-bg-light/70"
                         >
+                          {rev.targetTrackTitle && (
+                            <span className="mr-1 inline-flex max-w-full items-center gap-1 rounded-full border border-text-main/35 bg-text-main/10 px-1.5 py-0.5 align-middle text-[9px] text-text-main">
+                              <span aria-hidden="true">♫</span>
+                              <span className="truncate">{rev.targetTrackTitle}</span>
+                            </span>
+                          )}
                           {rev.comment}
                         </Link>
                         <button

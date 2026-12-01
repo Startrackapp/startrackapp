@@ -109,7 +109,7 @@ async function getRecentDeezerReleases(
   releaseWindowStart.setUTCDate(releaseWindowStart.getUTCDate() - 90);
   const earliestReleaseDate = releaseWindowStart.toISOString().slice(0, 10);
   const latestReleaseDate = today.toISOString().slice(0, 10);
-  const artists = chartArtists.slice(0, 8);
+  const artists = chartArtists.slice(0, 12);
 
   const artistAlbums = await Promise.all(
     artists.map(async (artist) => ({
@@ -144,7 +144,7 @@ async function getRecentDeezerReleases(
       seenAlbumIds.add(album.id);
       const genre = album.genre ?? "Autres";
       const count = releaseCounts.get(genre) ?? 0;
-      if (count >= 6) return false;
+      if (count >= 10) return false;
       releaseCounts.set(genre, count + 1);
       return true;
     });

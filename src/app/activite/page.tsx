@@ -124,15 +124,17 @@ function FriendActivityReview({ review }: { review: Review }) {
               {Math.round(review.rating * 2)}/10
             </span>
           </div>
-          {review.comment ? (
+          {(review.comment || review.targetTrackTitle) && (
             <p className="mt-2 line-clamp-3 text-[10px] leading-[14px] text-bg-light/75">
+              {review.targetTrackTitle && (
+                <span className="mr-1 inline-flex max-w-full items-center gap-1 rounded-full border border-text-main/35 bg-text-main/10 px-1.5 py-0.5 align-middle text-[9px] text-text-main">
+                  <span aria-hidden="true">♫</span>
+                  <span className="truncate">{review.targetTrackTitle}</span>
+                </span>
+              )}
               {review.comment}
             </p>
-          ) : review.targetTrackTitle ? (
-            <p className="mt-2 truncate text-[10px] leading-[14px] text-bg-light/75">
-              ♫ {review.targetTrackTitle}
-            </p>
-          ) : null}
+          )}
         </div>
       </Link>
 

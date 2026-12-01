@@ -115,7 +115,9 @@ interface StartrackContextValue extends StartrackState {
   }) => void;
   updateReview: (
     reviewId: string,
-    updates: Partial<Pick<Review, "rating" | "comment" | "targetTrackTitle" | "tags">>,
+    updates: Partial<Pick<Review, "rating" | "comment" | "tags">> & {
+      targetTrackTitle?: string | null;
+    },
   ) => void;
   toggleCollection: (album: AlbumSummary, format: CollectionFormat) => void;
   createList: (title: string, bio: string) => CustomList;
@@ -503,9 +505,9 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
   const updateReview = useCallback(
     (
       reviewId: string,
-      updates: Partial<
-        Pick<Review, "rating" | "comment" | "targetTrackTitle" | "tags">
-      >,
+      updates: Partial<Pick<Review, "rating" | "comment" | "tags">> & {
+        targetTrackTitle?: string | null;
+      },
     ) => {
       if (!supabase || !userId) {
         setStoreError("Connecte-toi pour modifier un avis.");
@@ -515,10 +517,15 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
       const databaseUpdates: Record<string, unknown> = {};
       if (updates.rating !== undefined) databaseUpdates.rating = updates.rating;
       if (updates.comment !== undefined) databaseUpdates.comment = updates.comment.trim();
-      if (updates.targetTrackTitle !== undefined) {
-        databaseUpdates.target_track_title = updates.targetTrackTitle;
+      const hasTargetTrackUpdate = Object.prototype.hasOwnProperty.call(
+        updates,
+        "targetTrackTitle",
+      );
+      if (hasTargetTrackUpdate) {
+        databaseUpdates.target_track_title = updates.targetTrackTitle ?? null;
       }
       if (updates.tags !== undefined) databaseUpdates.tags = updates.tags;
+      const { targetTrackTitle, ...reviewUpdates } = updates;
 
       void Promise.resolve(
         supabase
@@ -534,7 +541,10 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
               review.id === reviewId
                 ? {
                     ...review,
-                    ...updates,
+                    ...reviewUpdates,
+                    ...(hasTargetTrackUpdate
+                      ? { targetTrackTitle: targetTrackTitle ?? undefined }
+                      : {}),
                     comment:
                       updates.comment === undefined
                         ? review.comment

@@ -194,16 +194,11 @@ export function AddCollectionAlbumModal({
                     {album.artistName}
                   </span>
                 </span>
-                <span className="inline-flex shrink-0 items-center gap-1 text-xs text-text-main">
-                  {alreadyAdded ? (
-                    "Déjà ajouté"
-                  ) : (
-                    <>
-                      <img src="/icons/plus.svg" alt="" width="14" height="14" />
-                      Ajouter
-                    </>
-                  )}
-                </span>
+                {alreadyAdded && (
+                  <span className="shrink-0 text-xs text-bg-light/50">
+                    Déjà ajouté
+                  </span>
+                )}
               </button>
             );
           })}

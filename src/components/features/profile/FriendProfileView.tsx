@@ -312,6 +312,12 @@ function FriendReviewCard({ review }: { review: Review }) {
           </div>
         </div>
         <p className="line-clamp-3 text-[10px] leading-[1.3] text-bg-light/70">
+          {review.targetTrackTitle && (
+            <span className="mr-1 inline-flex max-w-full items-center gap-1 rounded-full border border-text-main/35 bg-text-main/10 px-1.5 py-0.5 align-middle text-[9px] text-text-main">
+              <span aria-hidden="true">♫</span>
+              <span className="truncate">{review.targetTrackTitle}</span>
+            </span>
+          )}
           {review.comment}
         </p>
       </div>

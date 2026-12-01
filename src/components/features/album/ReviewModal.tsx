@@ -46,7 +46,7 @@ export function ReviewModal({
       updateReview(review.id, {
         rating,
         comment,
-        targetTrackTitle: selectedTrack.trim() || undefined,
+        targetTrackTitle: selectedTrack.trim() || null,
         tags: selectedTags,
       });
     } else {
@@ -54,10 +54,9 @@ export function ReviewModal({
         album,
         rating,
         comment: comment || "Super écoute !",
-        targetTrackTitle: selectedTrack || undefined,
+        targetTrackTitle: selectedTrack.trim() || undefined,
         tags: selectedTags,
       });
-      setComment("");
     }
     onClose();
   };
@@ -107,21 +106,19 @@ export function ReviewModal({
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-2xl text-bg-light">Commentaires</h2>
-            {review && tracks.length === 0 ? null : (
-              <button
-                type="button"
-                onClick={() => setShowTrackPicker((v) => !v)}
-                className="px-3 py-1 rounded-full text-xs border border-stroke-default/40 text-text-main hover:border-action-main cursor-pointer"
-              >
-                <span className="inline-flex items-center gap-1">
-                  <img src="/icons/plus.svg" alt="" width="12" height="12" />
-                  chanson
-                </span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setShowTrackPicker((v) => !v)}
+              className="px-3 py-1 rounded-full text-xs border border-stroke-default/40 text-text-main hover:border-action-main cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-1">
+                <img src="/icons/plus.svg" alt="" width="12" height="12" />
+                chanson
+              </span>
+            </button>
           </div>
 
-          {review && tracks.length === 0 && (
+          {showTrackPicker && tracks.length === 0 && (
             <input
               type="text"
               value={selectedTrack}
@@ -135,7 +132,10 @@ export function ReviewModal({
           {showTrackPicker && tracks.length > 0 && (
             <select
               value={selectedTrack}
-              onChange={(e) => setSelectedTrack(e.target.value)}
+              onChange={(event) => {
+                setSelectedTrack(event.target.value);
+                setShowTrackPicker(false);
+              }}
               className="w-full rounded-xl bg-[#2E2E2E] border border-stroke-default/30 px-3 py-2 text-xs text-bg-light outline-none"
             >
               <option value="">Cibler un morceau (optionnel)</option>
@@ -147,30 +147,31 @@ export function ReviewModal({
             </select>
           )}
 
-          {selectedTrack && (
-            <div className="flex">
-              <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-action-main/35 bg-action-main/10 px-3 py-1 text-xs text-action-main">
-                <span aria-hidden="true">♫</span>
-                <span className="truncate">{selectedTrack}</span>
-                <button
-                  type="button"
-                  aria-label="Retirer le morceau ciblé"
-                  onClick={() => setSelectedTrack("")}
-                  className="ml-1 leading-none"
-                >
-                  ×
-                </button>
-              </span>
-            </div>
-          )}
-
-          <textarea
-            rows={4}
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            placeholder="Écris tes pensées ici..."
-            className="w-full rounded-[20px] bg-[#2B2B2B] border border-white/15 p-3.5 text-sm text-bg-light placeholder:text-bg-light/40 outline-none focus:border-text-main"
-          />
+          <div className="rounded-[20px] border border-white/15 bg-[#2B2B2B] p-3.5 focus-within:border-text-main">
+            {selectedTrack && (
+              <div className="mb-2 flex">
+                <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-action-main/35 bg-action-main/10 px-3 py-1 text-xs text-action-main">
+                  <span aria-hidden="true">♫</span>
+                  <span className="truncate">{selectedTrack}</span>
+                  <button
+                    type="button"
+                    aria-label="Retirer le morceau ciblé"
+                    onClick={() => setSelectedTrack("")}
+                    className="ml-1 leading-none"
+                  >
+                    ×
+                  </button>
+                </span>
+              </div>
+            )}
+            <textarea
+              rows={4}
+              value={comment}
+              onChange={(event) => setComment(event.target.value)}
+              placeholder="Écris tes pensées ici..."
+              className="w-full resize-y bg-transparent p-0 text-sm text-bg-light placeholder:text-bg-light/40 outline-none"
+            />
+          </div>
 
           <div className="flex flex-wrap gap-2">
             {AVAILABLE_TAGS.map((tag) => {

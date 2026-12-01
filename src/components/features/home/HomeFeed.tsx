@@ -182,7 +182,7 @@ export function HomeFeed({
   }, [artistIds, excludedAlbumIds, ready]);
 
   const heroAlbum = newReleases[0];
-  const subNewReleases = newReleases.slice(1, 4);
+  const subNewReleases = newReleases.slice(1, 6);
   const friendHandles = new Set(friends.map((friend) => friend.handle));
   const friendReviews = reviews
     .filter((review) => friendHandles.has(review.authorHandle))

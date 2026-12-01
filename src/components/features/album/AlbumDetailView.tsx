@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { AlbumDetail } from "@/types/startrack";
+import type { AlbumDetail, Review } from "@/types/startrack";
 import { useStartrack } from "@/lib/store";
 import { ReviewModal } from "./ReviewModal";
 import { ShareModal } from "./ShareModal";
@@ -104,6 +104,7 @@ function extractAlbumPalette(image: HTMLImageElement): AlbumPalette {
 export function AlbumDetailView({ album }: { album: AlbumDetail }) {
   const router = useRouter();
   const {
+    profile,
     trackedAlbums,
     listenlist,
     collection,
@@ -118,6 +119,7 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
   } = useStartrack();
 
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [editingReview, setEditingReview] = useState<Review | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
   const [listPickerOpen, setListPickerOpen] = useState(false);
   const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
@@ -138,6 +140,9 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
     (item) => item.album.id === album.id && item.format === "cd",
   );
   const albumReviews = reviews.filter((review) => review.album.id === album.id);
+  const myReview = albumReviews.find(
+    (review) => review.authorHandle === profile.handle,
+  );
   const coverUrl = album.coverXlUrl || album.coverUrl;
 
   useEffect(() => {
@@ -295,8 +300,10 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
 
           <button
             type="button"
-            onClick={() => setReviewOpen(true)}
-            aria-label="Noter et commenter"
+            onClick={() =>
+              myReview ? setEditingReview(myReview) : setReviewOpen(true)
+            }
+            aria-label={myReview ? "Modifier mon avis" : "Noter et commenter"}
             className="glass-circle flex h-10 w-10 items-center justify-center rounded-full text-bg-light transition-colors hover:border-text-main"
           >
             <img src="/icons/review.svg" alt="" width="18" height="18" />
@@ -357,12 +364,13 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
               >
                 <button
                   type="button"
-                  onClick={() => handlePlayPreview(track.id, track.previewUrl)}
-                  aria-label={
-                    isPlaying
-                      ? `Mettre en pause ${track.title}`
-                      : `Écouter ${track.title}`
+                  onClick={() =>
+                    toggleTrackChecked(album, track.id, album.tracks.length)
                   }
+                  aria-label={
+                    `${checked ? "Décocher" : "Cocher"} ${track.title}`
+                  }
+                  aria-pressed={checked}
                   className="min-w-0 flex-1 truncate text-left text-[15px]"
                 >
                   {track.title}
@@ -379,6 +387,18 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
                     className="flex h-7 w-7 items-center justify-center rounded-full"
                   >
                     <CheckIcon />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handlePlayPreview(track.id, track.previewUrl)}
+                    aria-label={
+                      isPlaying
+                        ? `Mettre en pause ${track.title}`
+                        : `Écouter ${track.title}`
+                    }
+                    className="flex h-7 w-7 items-center justify-center rounded-full"
+                  >
+                    <TrackPlayIcon isPlaying={isPlaying} />
                   </button>
                   <button
                     type="button"
@@ -468,27 +488,47 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
               <div key={review.id} className="space-y-1.5 rounded-2xl bg-white/5 p-3.5">
                 <div className="flex justify-between text-xs">
                   <span className="text-bg-light">{review.authorName}</span>
-                  <RatingStars rating={review.rating} size={13} />
+                  <div className="flex items-center gap-2">
+                    <RatingStars rating={review.rating} size={13} />
+                    {review.authorHandle === profile.handle && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingReview(review)}
+                        className="text-[10px] text-text-main hover:underline"
+                      >
+                        Modifier
+                      </button>
+                    )}
+                  </div>
                 </div>
-                {review.targetTrackTitle && (
-                  <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-text-main/35 bg-text-main/10 px-2.5 py-1 text-[11px] text-text-main">
-                    <span aria-hidden="true">♫</span>
-                    <span className="truncate">{review.targetTrackTitle}</span>
-                  </span>
-                )}
-                <p className="text-xs text-bg-light/80">{review.comment}</p>
+                <p className="text-xs text-bg-light/80">
+                  {review.targetTrackTitle && (
+                    <span className="mr-1 inline-flex max-w-full items-center gap-1 rounded-full border border-text-main/35 bg-text-main/10 px-2 py-0.5 align-middle text-[11px] text-text-main">
+                      <span aria-hidden="true">♫</span>
+                      <span className="truncate">{review.targetTrackTitle}</span>
+                    </span>
+                  )}
+                  {review.comment}
+                </p>
               </div>
             ))}
           </section>
         )}
       </div>
 
-      <ReviewModal
-        album={album}
-        tracks={album.tracks}
-        open={reviewOpen}
-        onClose={() => setReviewOpen(false)}
-      />
+      {(reviewOpen || editingReview !== null) && (
+        <ReviewModal
+          key={editingReview?.id ?? `new-${album.id}`}
+          album={album}
+          tracks={album.tracks}
+          open
+          onClose={() => {
+            setReviewOpen(false);
+            setEditingReview(null);
+          }}
+          review={editingReview ?? undefined}
+        />
+      )}
       <ShareModal
         album={album}
         open={shareOpen}
@@ -512,6 +552,24 @@ function CheckIcon() {
       strokeLinejoin="round"
     >
       <path d="m5 12 4 4L19 6" />
+    </svg>
+  );
+}
+
+function TrackPlayIcon({ isPlaying }: { isPlaying: boolean }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+    >
+      {isPlaying ? (
+        <path d="M7 5h4v14H7zM13 5h4v14h-4z" />
+      ) : (
+        <path d="M8 5v14l11-7z" />
+      )}
     </svg>
   );
 }
