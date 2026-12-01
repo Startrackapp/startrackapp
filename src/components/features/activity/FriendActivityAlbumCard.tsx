@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DefaultAvatar } from "@/components/ui/DefaultAvatar";
 import { ImagePlaceholder } from "@/components/ui/ImagePlaceholder";
+import { AlbumCoverImage } from "@/components/ui/AlbumCoverImage";
 import type { Review } from "@/types/startrack";
 
 export function FriendActivityAlbumCard({
@@ -12,11 +13,7 @@ export function FriendActivityAlbumCard({
   const cover = (
     <div className="relative aspect-square w-full overflow-hidden rounded-[28px] bg-[#dfe2e7]">
       {album?.coverUrl ? (
-        <img
-          src={album.coverUrl}
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover"
-        />
+        <AlbumCoverImage src={album.coverUrl} alt="" placeholderSize={20} />
       ) : (
         <div className="flex h-full items-center justify-center">
           <ImagePlaceholder size={20} />

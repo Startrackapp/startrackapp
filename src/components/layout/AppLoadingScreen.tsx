@@ -2,16 +2,15 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 
 export function AppLoadingScreen({
-  message,
   children,
 }: {
-  message?: string;
   children?: ReactNode;
 }) {
   return (
     <main
       role="status"
       aria-live="polite"
+      aria-label="Chargement de Startrack"
       className="flex min-h-screen w-full items-center justify-center px-5"
       style={{ backgroundColor: "#222222" }}
     >
@@ -24,11 +23,6 @@ export function AppLoadingScreen({
           priority
           className="startrack-logo-heartbeat"
         />
-        {message && (
-          <p className="font-display text-[36px] leading-[1.25] startrack-gradient-text">
-            {message}
-          </p>
-        )}
         {children}
       </div>
     </main>

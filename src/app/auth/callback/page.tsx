@@ -100,7 +100,7 @@ export default function AuthCallbackPage() {
 
   if (!errorMessage) {
     return (
-      <AppLoadingScreen message="Configuration du compte...">
+      <AppLoadingScreen>
         {storeError && (
           <>
             <p role="alert" className="text-sm text-action-error">{storeError}</p>

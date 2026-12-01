@@ -8,6 +8,16 @@ import type {
 
 const DEEZER_API = "https://api.deezer.com";
 
+export const NEW_RELEASE_GENRES = [
+  { id: 132, name: "Pop" },
+  { id: 116, name: "Rap / Hip Hop" },
+  { id: 152, name: "Rock" },
+  { id: 113, name: "Dance" },
+  { id: 165, name: "R&B" },
+  { id: 106, name: "Electro" },
+  { id: 85, name: "Alternative" },
+] as const;
+
 interface DeezerArtistRaw {
   id: number;
   name: string;
@@ -49,6 +59,10 @@ interface DeezerChartTrackRaw {
   artist?: DeezerArtistRaw;
 }
 
+interface DeezerEditorialChartRaw {
+  tracks?: { data?: DeezerChartTrackRaw[] };
+}
+
 function mapAlbum(raw: DeezerAlbumRaw, fallbackArtist?: DeezerArtistRaw): AlbumSummary {
   const artist = raw.artist ?? fallbackArtist;
   return {
@@ -59,7 +73,9 @@ function mapAlbum(raw: DeezerAlbumRaw, fallbackArtist?: DeezerArtistRaw): AlbumS
     coverUrl: raw.cover_medium || raw.cover_big || raw.cover || "",
     coverXlUrl: raw.cover_xl || raw.cover_big || raw.cover_medium || "",
     releaseDate: raw.release_date,
-    genre: raw.genres?.data?.[0]?.name,
+    genre:
+      raw.genres?.data?.[0]?.name ??
+      NEW_RELEASE_GENRES.find((genre) => genre.id === raw.genre_id)?.name,
   };
 }
 
@@ -88,27 +104,98 @@ async function fetchDeezer<T>(path: string, revalidate = 1800): Promise<T> {
   return data;
 }
 
+async function getRecentDeezerReleases(): Promise<AlbumSummary[]> {
+  const charts = await Promise.all(
+    NEW_RELEASE_GENRES.map(async (genre) => ({
+      genre,
+      chart: await fetchDeezer<DeezerEditorialChartRaw>(
+        `/editorial/${genre.id}/charts?limit=30`,
+      ),
+    })),
+  );
+  const artistSources = new Map<
+    number,
+    { artist: DeezerArtistRaw; genres: string[] }
+  >();
+
+  for (const { genre, chart } of charts) {
+    const artists = new Map<number, DeezerArtistRaw>();
+    for (const track of chart.tracks?.data ?? []) {
+      if (!track.artist || artists.has(track.artist.id)) continue;
+      artists.set(track.artist.id, track.artist);
+      if (artists.size === 4) break;
+    }
+
+    for (const artist of artists.values()) {
+      const source = artistSources.get(artist.id);
+      if (source) {
+        if (!source.genres.includes(genre.name)) source.genres.push(genre.name);
+      } else {
+        artistSources.set(artist.id, { artist, genres: [genre.name] });
+      }
+    }
+  }
+
+  const today = new Date();
+  const releaseWindowStart = new Date(today);
+  releaseWindowStart.setUTCDate(releaseWindowStart.getUTCDate() - 180);
+  const earliestReleaseDate = releaseWindowStart.toISOString().slice(0, 10);
+  const latestReleaseDate = today.toISOString().slice(0, 10);
+  const artistAlbums = await Promise.all(
+    Array.from(artistSources.values()).map(async (source) => ({
+      source,
+      albums: await fetchDeezer<{ data?: DeezerAlbumRaw[] }>(
+        `/artist/${source.artist.id}/albums?limit=50`,
+      ),
+    })),
+  );
+
+  const candidates = artistAlbums.flatMap(({ source, albums }) =>
+    (albums.data ?? [])
+      .filter(
+        (album) =>
+          album.release_date &&
+          album.release_date >= earliestReleaseDate &&
+          album.release_date <= latestReleaseDate,
+      )
+      .map((raw) => {
+        const album = mapAlbum(raw, source.artist);
+        const genre = album.genre ?? source.genres[0];
+        return { ...album, genre };
+      }),
+  );
+  const releaseCounts = new Map<string, number>();
+  const seenAlbumIds = new Set<string>();
+
+  return candidates
+    .sort((a, b) => (b.releaseDate ?? "").localeCompare(a.releaseDate ?? ""))
+    .filter((album) => {
+      if (seenAlbumIds.has(album.id)) return false;
+      seenAlbumIds.add(album.id);
+      const genre = album.genre ?? "Autres";
+      const count = releaseCounts.get(genre) ?? 0;
+      if (count >= 6) return false;
+      releaseCounts.set(genre, count + 1);
+      return true;
+    });
+}
+
 export async function getHomeCatalog(): Promise<{
   newReleases: AlbumSummary[];
   recommended: AlbumSummary[];
   trending: AlbumSummary[];
   topArtists: ArtistSummary[];
 }> {
-  const [chartRes, releasesRes] = await Promise.all([
+  const [chartRes, newReleases] = await Promise.all([
     fetchDeezer<{
       albums?: { data?: DeezerAlbumRaw[] };
       artists?: { data?: DeezerArtistRaw[] };
       tracks?: { data?: DeezerChartTrackRaw[] };
     }>("/chart/0?limit=24"),
-    fetchDeezer<{ data?: DeezerAlbumRaw[] }>("/editorial/0/releases?limit=18").catch(
-      () => ({ data: [] as DeezerAlbumRaw[] })
-    ),
+    getRecentDeezerReleases(),
   ]);
 
   const chartAlbums = (chartRes.albums?.data ?? []).map((a) => mapAlbum(a));
-  const editorialReleases = (releasesRes.data ?? []).map((a) => mapAlbum(a));
-
-  const newReleases = editorialReleases;
   const trending: AlbumSummary[] = [];
   const seenTrendingAlbumIds = new Set<string>();
   for (const track of chartRes.tracks?.data ?? []) {

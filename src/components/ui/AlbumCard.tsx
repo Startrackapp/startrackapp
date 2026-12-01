@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { AlbumSummary } from "@/types/startrack";
 import { useStartrack } from "@/lib/store";
+import { AlbumCoverImage } from "@/components/ui/AlbumCoverImage";
 import { StarIcon } from "@/components/ui/RatingStars";
 
 interface AlbumCardProps {
@@ -38,10 +39,9 @@ export function AlbumCard({
           className="relative w-full overflow-hidden"
           style={{ height: "160px" }}
         >
-          <img
+          <AlbumCoverImage
             src={album.coverXlUrl || album.coverUrl}
             alt={album.title}
-            className="w-full h-full object-cover"
           />
           {/* Dégradé bas */}
           <div
@@ -106,10 +106,9 @@ export function AlbumCard({
         style={{ borderRadius: "26px", backgroundColor: "#2f2f2f" }}
       >
         <div className="relative h-[160px] w-full overflow-hidden">
-          <img
+          <AlbumCoverImage
             src={album.coverXlUrl || album.coverUrl}
             alt={album.title}
-            className="h-full w-full object-cover"
           />
           <div
             className="absolute inset-x-0 bottom-0 h-3/5"
@@ -139,10 +138,10 @@ export function AlbumCard({
           className="relative aspect-square overflow-hidden"
           style={{ borderRadius: "18px", backgroundColor: "#2f2f2f" }}
         >
-          <img
+          <AlbumCoverImage
             src={album.coverUrl}
             alt={album.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            imageClassName="group-hover:scale-105"
           />
           {isCompleted && (
             <span
@@ -193,10 +192,9 @@ export function AlbumCard({
         className="relative aspect-square w-full overflow-hidden"
         style={{ backgroundColor: "#3a3a3a" }}
       >
-        <img
+        <AlbumCoverImage
           src={album.coverUrl}
           alt={album.title}
-          className="w-full h-full object-cover"
         />
         {(badgeText || badgeRating !== undefined) && (
           <span

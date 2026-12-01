@@ -6,6 +6,7 @@ import type { AlbumSummary, ArtistSummary } from "@/types/startrack";
 import { useStartrack } from "@/lib/store";
 import { FriendActivityAlbumCard } from "@/components/features/activity/FriendActivityAlbumCard";
 import { ImagePlaceholder } from "@/components/ui/ImagePlaceholder";
+import { AlbumCoverImage } from "@/components/ui/AlbumCoverImage";
 
 interface HomeFeedProps {
   newReleases: AlbumSummary[];
@@ -191,17 +192,25 @@ export function HomeFeed({
     <div className="space-y-5">
       <section className="space-y-2.5">
         <SectionTitle href="/nouveautes">Nouveautés</SectionTitle>
-        <HomeAlbumCard album={heroAlbum ?? null} size="wide" details="overlay" />
-        <div className="grid grid-cols-3 gap-[5px]">
-          {withPlaceholders(subNewReleases, 3).map((album, index) => (
-            <HomeAlbumCard
-              key={album?.id ?? `new-placeholder-${index}`}
-              album={album}
-              size="poster"
-              details="overlay"
-            />
-          ))}
-        </div>
+        {heroAlbum ? (
+          <HomeAlbumCard album={heroAlbum} size="wide" details="overlay" />
+        ) : (
+          <p className="rounded-2xl bg-white/5 p-3 text-xs text-bg-light/70">
+            Aucune nouveauté disponible pour le moment.
+          </p>
+        )}
+        {subNewReleases.length > 0 && (
+          <div className="grid grid-cols-3 gap-[5px]">
+            {subNewReleases.map((album) => (
+              <HomeAlbumCard
+                key={album.id}
+                album={album}
+                size="poster"
+                details="overlay"
+              />
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="space-y-2.5">
@@ -260,25 +269,26 @@ export function HomeFeed({
       )}
 
       <section className="space-y-2.5 pb-4">
-        <SectionTitle>Tendances mondiales</SectionTitle>
-        <div className="grid grid-cols-3 gap-[5px]">
-          {withPlaceholders(trending.slice(0, 6), 6).map((album, index) => (
-            <HomeAlbumCard
-              key={album?.id ?? `trending-placeholder-${index}`}
-              album={album}
-              size="poster"
-              details="overlay"
-            />
-          ))}
-        </div>
+        <SectionTitle>Tendances</SectionTitle>
+        {trending.length > 0 ? (
+          <div className="grid grid-cols-3 gap-[5px]">
+            {trending.slice(0, 6).map((album) => (
+              <HomeAlbumCard
+                key={album.id}
+                album={album}
+                size="poster"
+                details="overlay"
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-2xl bg-white/5 p-3 text-xs text-bg-light/70">
+            Aucune tendance disponible pour le moment.
+          </p>
+        )}
       </section>
     </div>
   );
-}
-
-function withPlaceholders(albums: AlbumSummary[], minimumCount: number) {
-  const count = Math.max(albums.length, minimumCount);
-  return Array.from({ length: count }, (_, index) => albums[index] ?? null);
 }
 
 function HomeAlbumCard({
@@ -286,7 +296,7 @@ function HomeAlbumCard({
   size,
   details,
 }: {
-  album: AlbumSummary | null;
+  album: AlbumSummary;
   size: "wide" | "poster" | "square";
   details: "overlay" | "below";
 }) {
@@ -296,13 +306,9 @@ function HomeAlbumCard({
     <div
       className={`relative w-full overflow-hidden rounded-[28px] bg-[#dfe2e7] ${sizeClass}`}
     >
-      {album?.coverUrl ? (
+      {album.coverUrl ? (
         <>
-          <img
-            src={album.coverUrl}
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover"
-          />
+          <AlbumCoverImage src={album.coverUrl} alt="" />
           {details === "overlay" && (
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent px-3 pb-2.5 pt-10">
               <p className="truncate text-[14px] leading-5 text-white">
@@ -322,7 +328,7 @@ function HomeAlbumCard({
     </div>
   );
 
-  if (!album?.coverUrl) {
+  if (!album.coverUrl) {
     return <div role="img" aria-label="Aucune pochette d’album">{content}</div>;
   }
 

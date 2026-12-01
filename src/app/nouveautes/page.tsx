@@ -1,43 +1,48 @@
 import { Suspense } from "react";
 import { MobileShell } from "@/components/layout/MobileShell";
 import { AlbumCard } from "@/components/ui/AlbumCard";
-import { getHomeCatalog } from "@/lib/services/deezer";
+import {
+  getHomeCatalog,
+  NEW_RELEASE_GENRES,
+} from "@/lib/services/deezer";
+import type { AlbumSummary } from "@/types/startrack";
 
 async function NouveautesContent() {
-  const { newReleases, trending } = await getHomeCatalog().catch(() => ({
-    newReleases: [],
-    trending: [],
-    recommended: [],
-    topArtists: [],
-  }));
-  const selectGenreAlbums = (genrePattern: RegExp, excludedIds: Set<string>) => {
-    const available = trending.filter((album) => !excludedIds.has(album.id));
-    const matching = available.filter((album) =>
-      genrePattern.test(album.genre?.toLocaleLowerCase("fr") ?? ""),
+  let newReleases: AlbumSummary[];
+  try {
+    ({ newReleases } = await getHomeCatalog());
+  } catch (error) {
+    console.error("Impossible de charger les nouveautés Deezer.", error);
+    return (
+      <p role="alert" className="text-sm text-action-error">
+        Impossible de charger les nouveautés Deezer pour le moment.
+      </p>
     );
-    return [...matching, ...available.filter((album) => !matching.includes(album))]
-      .slice(0, 6);
-  };
-  const popAlbums = selectGenreAlbums(/\bpop\b/, new Set());
-  const rapAlbums = selectGenreAlbums(
-    /rap|hip[\s-]?hop/,
-    new Set(popAlbums.map((album) => album.id)),
+  }
+
+  const knownGenres = new Set<string>(
+    NEW_RELEASE_GENRES.map((genre) => genre.name),
   );
+  const genreSections = [
+    ...NEW_RELEASE_GENRES.map((genre) => ({
+      title: genre.name,
+      albums: newReleases.filter((album) => album.genre === genre.name),
+    })),
+    {
+      title: "Autres",
+      albums: newReleases.filter(
+        (album) => !album.genre || !knownGenres.has(album.genre),
+      ),
+    },
+  ].filter((section) => section.albums.length > 0);
 
   return (
     <div className="space-y-5">
-      {newReleases[0] && <AlbumCard album={newReleases[0]} variant="hero" />}
-      {newReleases.length > 1 && (
-        <div className="grid grid-cols-3 gap-[5px]">
-          {newReleases.slice(1, 4).map((album) => (
-            <AlbumCard key={album.id} album={album} variant="poster" />
-          ))}
-        </div>
-      )}
-      {[
-        { title: "Pop", albums: popAlbums },
-        { title: "Rap", albums: rapAlbums },
-      ].map(({ title, albums }) => (
+      {genreSections.length === 0 ? (
+        <p className="text-sm text-bg-light/70">
+          Aucune nouvelle sortie Deezer trouvée pour ces genres ces six derniers mois.
+        </p>
+      ) : genreSections.map(({ title, albums }) => (
         <section key={title} className="space-y-3">
           <h2 className="font-display text-[22px] text-text-main">{title}</h2>
           <div className="grid grid-cols-3 gap-[5px]">
@@ -54,7 +59,25 @@ async function NouveautesContent() {
 export default function NouveautesPage() {
   return (
     <MobileShell title="Nouveautés" showBell={false}>
-      <Suspense fallback={<div className="h-48 rounded-[22px] bg-white/10 animate-pulse" />}>
+      <Suspense
+        fallback={
+          <div className="space-y-5">
+            {NEW_RELEASE_GENRES.slice(0, 3).map((genre) => (
+              <section key={genre.id} className="space-y-3">
+                <div className="h-6 w-28 animate-pulse rounded-full bg-white/10" />
+                <div className="grid grid-cols-3 gap-[5px]">
+                  {Array.from({ length: 3 }, (_, index) => (
+                    <div
+                      key={`${genre.id}-album-${index}`}
+                      className="h-[160px] animate-pulse rounded-[26px] bg-white/10"
+                    />
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        }
+      >
         <NouveautesContent />
       </Suspense>
     </MobileShell>

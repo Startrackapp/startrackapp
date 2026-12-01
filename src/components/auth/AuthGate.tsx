@@ -93,7 +93,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   ) {
     if (ready && configured && userId && !accountLoaded && storeError) {
       return (
-        <AppLoadingScreen message="Configuration du compte...">
+        <AppLoadingScreen>
           <p role="alert" className="text-sm text-action-error">{storeError}</p>
           <button
             type="button"
@@ -105,11 +105,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
         </AppLoadingScreen>
       );
     }
-    return (
-      <AppLoadingScreen
-        message={configured && userId && !accountLoaded ? "Configuration du compte..." : undefined}
-      />
-    );
+    return <AppLoadingScreen />;
   }
 
   return (

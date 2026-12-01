@@ -7,6 +7,7 @@ import { useStartrack } from "@/lib/store";
 import { ReviewModal } from "./ReviewModal";
 import { ShareModal } from "./ShareModal";
 import { RatingStars } from "@/components/ui/RatingStars";
+import { ImagePlaceholder } from "@/components/ui/ImagePlaceholder";
 
 interface AlbumPalette {
   background: string;
@@ -119,6 +120,8 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
   const [listPickerOpen, setListPickerOpen] = useState(false);
   const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
   const [albumPalette, setAlbumPalette] = useState(DEFAULT_ALBUM_PALETTE);
+  const [loadedCoverUrl, setLoadedCoverUrl] = useState<string | null>(null);
+  const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null);
   const coverImageRef = useRef<HTMLImageElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -147,14 +150,18 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
     if (!image || !coverUrl) return;
 
     const updatePalette = () => {
+      setLoadedCoverUrl(coverUrl);
       try {
         setAlbumPalette(extractAlbumPalette(image));
       } catch (error) {
         console.error("Impossible d’extraire les couleurs de la pochette.", error);
       }
     };
-    const reportLoadError = () =>
+    const reportLoadError = () => {
+      setLoadedCoverUrl(coverUrl);
+      setFailedCoverUrl(coverUrl);
       console.error("Impossible de charger la pochette de l’album.");
+    };
 
     if (image.complete) {
       if (image.naturalWidth > 0) updatePalette();
@@ -188,13 +195,33 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
   return (
     <div className="pb-6">
       <header className="relative h-[275px] w-full overflow-hidden">
-        <img
-          ref={coverImageRef}
-          src={coverUrl}
-          alt=""
-          crossOrigin="anonymous"
-          className="absolute inset-0 h-full w-full object-cover"
-        />
+        {coverUrl && failedCoverUrl === coverUrl ? (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <ImagePlaceholder size={42} />
+          </div>
+        ) : coverUrl ? (
+          <>
+            {loadedCoverUrl !== coverUrl && (
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 animate-pulse bg-white/10"
+              />
+            )}
+            <img
+              ref={coverImageRef}
+              src={coverUrl}
+              alt=""
+              crossOrigin="anonymous"
+              className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 ${
+                loadedCoverUrl === coverUrl ? "opacity-100" : "opacity-0"
+              }`}
+            />
+          </>
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <ImagePlaceholder size={42} />
+          </div>
+        )}
         <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-bg-dark/35 to-bg-dark" />
         <Link
           href="/"

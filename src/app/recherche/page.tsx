@@ -5,6 +5,7 @@ import Link from "next/link";
 import { MobileShell } from "@/components/layout/MobileShell";
 import { FriendActivityAlbumCard } from "@/components/features/activity/FriendActivityAlbumCard";
 import { ImagePlaceholder } from "@/components/ui/ImagePlaceholder";
+import { AlbumCoverImage } from "@/components/ui/AlbumCoverImage";
 import { useStartrack } from "@/lib/store";
 import type { AlbumSummary, ArtistSummary } from "@/types/startrack";
 
@@ -18,9 +19,29 @@ type DiscoverData = {
 type SearchCardSize = "portrait" | "square";
 type SearchCardDetails = "overlay" | "below";
 
-function withPlaceholders(albums: AlbumSummary[], minimumCount: number) {
-  const count = Math.max(albums.length, minimumCount);
-  return Array.from({ length: count }, (_, index) => albums[index] ?? null);
+function AlbumLoadingGrid({
+  count,
+  size,
+}: {
+  count: number;
+  size: SearchCardSize;
+}) {
+  const sizeClass = size === "square" ? "aspect-square" : "h-[160px]";
+
+  return (
+    <div
+      role="status"
+      aria-label="Chargement des albums"
+      className="grid grid-cols-3 gap-[5px]"
+    >
+      {Array.from({ length: count }, (_, index) => (
+        <div
+          key={`album-skeleton-${index}`}
+          className={`${sizeClass} animate-pulse rounded-[28px] bg-white/10`}
+        />
+      ))}
+    </div>
+  );
 }
 
 function SearchSectionTitle({
@@ -60,7 +81,7 @@ function SearchAlbumCard({
   size,
   details,
 }: {
-  album: AlbumSummary | null;
+  album: AlbumSummary;
   size: SearchCardSize;
   details: SearchCardDetails;
 }) {
@@ -69,18 +90,18 @@ function SearchAlbumCard({
     <div
       className={`relative w-full overflow-hidden rounded-[28px] bg-[#dfe2e7] ${sizeClass}`}
     >
-      {album?.coverUrl ? (
-        <img
+      {album.coverUrl ? (
+        <AlbumCoverImage
           src={album.coverUrl}
           alt=""
-          className="absolute inset-0 h-full w-full object-cover"
+          placeholderSize={size === "portrait" ? 26 : 20}
         />
       ) : (
         <div className="flex h-full items-center justify-center">
           <ImagePlaceholder size={size === "portrait" ? 26 : 20} />
         </div>
       )}
-      {album?.coverUrl && details === "overlay" && (
+      {album.coverUrl && details === "overlay" && (
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent px-3 pb-2.5 pt-10">
           <p className="truncate text-[14px] leading-5 text-white">{album.title}</p>
           <p className="truncate text-[10px] leading-3 text-action-main">
@@ -92,7 +113,7 @@ function SearchAlbumCard({
   );
 
   const albumDetails =
-    details === "below" && album ? (
+    details === "below" ? (
       <div className="px-2 pt-1">
         <p className="truncate text-[13px] leading-5 text-bg-light">{album.title}</p>
         <p className="truncate text-[10px] leading-3 text-action-main">
@@ -101,7 +122,7 @@ function SearchAlbumCard({
       </div>
     ) : null;
 
-  return album?.coverUrl ? (
+  return album.coverUrl ? (
     <Link
       href={`/album/${album.id}`}
       aria-label={`${album.title} par ${album.artistName}`}
@@ -152,6 +173,7 @@ export default function RecherchePage() {
     trending: [],
     topArtists: [],
   });
+  const [discoveryLoading, setDiscoveryLoading] = useState(true);
   const [discoveryError, setDiscoveryError] = useState("");
 
   useEffect(() => {
@@ -178,6 +200,7 @@ export default function RecherchePage() {
           catalog.topArtists,
         );
         setDiscoveryError("");
+        setDiscoveryLoading(false);
       } catch (error) {
         if (controller.signal.aborted) return;
         setDiscoveryError(
@@ -185,6 +208,7 @@ export default function RecherchePage() {
             ? error.message
             : "Impossible de charger les suggestions pour le moment.",
         );
+        setDiscoveryLoading(false);
       }
     };
 
@@ -288,32 +312,46 @@ export default function RecherchePage() {
 
             <section className="space-y-2">
               <SearchSectionTitle href="/nouveautes">Nouveautés</SearchSectionTitle>
-              <div className="grid grid-cols-3 gap-[5px]">
-                {withPlaceholders(discovery.newReleases.slice(0, 6), 6).map(
-                  (album, index) => (
+              {discoveryLoading ? (
+                <AlbumLoadingGrid count={6} size="portrait" />
+              ) : discovery.newReleases.length > 0 ? (
+                <div className="grid grid-cols-3 gap-[5px]">
+                  {discovery.newReleases.slice(0, 6).map((album) => (
                     <SearchAlbumCard
-                      key={album?.id ?? `release-placeholder-${index}`}
+                      key={album.id}
                       album={album}
                       size="portrait"
                       details="overlay"
                     />
-                  ),
-                )}
-              </div>
+                  ))}
+                </div>
+              ) : !discoveryError ? (
+                <p className="text-xs text-bg-light/60">
+                  Aucune nouveauté disponible pour le moment.
+                </p>
+              ) : null}
             </section>
 
             <section className="space-y-2">
               <SearchSectionTitle>Recommandé pour moi</SearchSectionTitle>
-              <div className="grid grid-cols-3 gap-[5px]">
-                {withPlaceholders(recommended, 3).map((album, index) => (
-                  <SearchAlbumCard
-                    key={album?.id ?? `recommended-placeholder-${index}`}
-                    album={album}
-                    size="square"
-                    details="below"
-                  />
-                ))}
-              </div>
+              {discoveryLoading ? (
+                <AlbumLoadingGrid count={3} size="square" />
+              ) : recommended.length > 0 ? (
+                <div className="grid grid-cols-3 gap-[5px]">
+                  {recommended.map((album) => (
+                    <SearchAlbumCard
+                      key={album.id}
+                      album={album}
+                      size="square"
+                      details="below"
+                    />
+                  ))}
+                </div>
+              ) : !discoveryError ? (
+                <p className="text-xs text-bg-light/60">
+                  Aucune recommandation disponible pour le moment.
+                </p>
+              ) : null}
             </section>
 
             {friendReviews.length > 0 && (
@@ -344,7 +382,9 @@ export default function RecherchePage() {
             )}
 
             <section className="space-y-2">
-              {artists.length === 0 && albums.length === 0 && !loading && !searchError ? (
+              {loading ? (
+                <AlbumLoadingGrid count={6} size="square" />
+              ) : artists.length === 0 && albums.length === 0 && !searchError ? (
                 <p className="text-xs text-bg-light/60">
                   Aucun résultat trouvé pour « {query} ».
                 </p>
