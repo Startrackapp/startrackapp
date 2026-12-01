@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { MobileShell } from "@/components/layout/MobileShell";
 import { FriendActivityAlbumCard } from "@/components/features/activity/FriendActivityAlbumCard";
 import { ImagePlaceholder } from "@/components/ui/ImagePlaceholder";
 import { AlbumCoverImage } from "@/components/ui/AlbumCoverImage";
 import { useStartrack } from "@/lib/store";
+import { getRecommendationInputs } from "@/lib/recommendation-inputs";
 import type { AlbumSummary, ArtistSummary } from "@/types/startrack";
 
 type DiscoverData = {
@@ -162,8 +163,14 @@ function SearchArtistCard({ artist }: { artist: ArtistSummary }) {
 
 export default function RecherchePage() {
   const {
+    profile,
     friends,
     reviews,
+    followedArtists,
+    trackedAlbums,
+    listenlist,
+    collection,
+    ready,
     seedFromCatalog,
   } = useStartrack();
   const [query, setQuery] = useState("");
@@ -179,6 +186,23 @@ export default function RecherchePage() {
   });
   const [discoveryLoading, setDiscoveryLoading] = useState(true);
   const [discoveryError, setDiscoveryError] = useState("");
+  const [personalizedRecommendations, setPersonalizedRecommendations] =
+    useState<AlbumSummary[]>([]);
+  const [recommendationsLoading, setRecommendationsLoading] = useState(true);
+  const [recommendationsError, setRecommendationsError] = useState("");
+
+  const { artistIds, excludedAlbumIds } = useMemo(
+    () =>
+      getRecommendationInputs({
+        profile,
+        reviews,
+        followedArtists,
+        trackedAlbums,
+        listenlist,
+        collection,
+      }),
+    [collection, followedArtists, listenlist, profile, reviews, trackedAlbums],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -219,6 +243,57 @@ export default function RecherchePage() {
     void loadDiscovery();
     return () => controller.abort();
   }, [seedFromCatalog]);
+
+  useEffect(() => {
+    if (!ready) return;
+
+    const controller = new AbortController();
+    const loadRecommendations = async () => {
+      if (artistIds.length === 0) {
+        setPersonalizedRecommendations([]);
+        setRecommendationsError("");
+        setRecommendationsLoading(false);
+        return;
+      }
+
+      setRecommendationsLoading(true);
+      setRecommendationsError("");
+      try {
+        const response = await fetch("/api/deezer/recommendations", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ artistIds, excludedAlbumIds }),
+          signal: controller.signal,
+        });
+        const data = (await response.json()) as {
+          albums?: AlbumSummary[];
+          error?: string;
+        };
+        if (!response.ok || data.error) {
+          throw new Error(
+            data.error ?? "Impossible de charger tes recommandations.",
+          );
+        }
+        if (!Array.isArray(data.albums)) {
+          throw new Error("La réponse des recommandations est invalide.");
+        }
+        setPersonalizedRecommendations(data.albums.slice(3, 6));
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setPersonalizedRecommendations([]);
+        setRecommendationsError(
+          error instanceof Error
+            ? error.message
+            : "Impossible de charger tes recommandations.",
+        );
+      } finally {
+        if (!controller.signal.aborted) setRecommendationsLoading(false);
+      }
+    };
+
+    void loadRecommendations();
+    return () => controller.abort();
+  }, [artistIds, excludedAlbumIds, ready]);
 
   useEffect(() => {
     const trimmedQuery = query.trim();
@@ -267,10 +342,14 @@ export default function RecherchePage() {
   const friendReviews = reviews
     .filter((review) => friendHandles.has(review.authorHandle))
     .slice(0, 3);
-  const recommended =
+  const catalogRecommendations =
     discovery.recommended.length > 0
       ? discovery.recommended.slice(0, 3)
       : discovery.trending.slice(0, 3);
+  const recommended =
+    artistIds.length > 0
+      ? personalizedRecommendations
+      : catalogRecommendations;
   const displayedReleases = discovery.newReleases;
 
   return (
@@ -339,8 +418,12 @@ export default function RecherchePage() {
 
             <section className="space-y-2">
               <SearchSectionTitle>Recommandé pour moi</SearchSectionTitle>
-              {discoveryLoading ? (
+              {discoveryLoading || !ready || recommendationsLoading ? (
                 <AlbumLoadingGrid count={3} size="square" />
+              ) : recommendationsError ? (
+                <p role="alert" className="text-xs text-action-error">
+                  {recommendationsError}
+                </p>
               ) : recommended.length > 0 ? (
                 <div className="grid grid-cols-3 gap-[5px]">
                   {recommended.map((album) => (

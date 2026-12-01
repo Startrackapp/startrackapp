@@ -7,6 +7,7 @@ import { useStartrack } from "@/lib/store";
 import { FriendActivityAlbumCard } from "@/components/features/activity/FriendActivityAlbumCard";
 import { ImagePlaceholder } from "@/components/ui/ImagePlaceholder";
 import { AlbumCoverImage } from "@/components/ui/AlbumCoverImage";
+import { getRecommendationInputs } from "@/lib/recommendation-inputs";
 
 interface HomeFeedProps {
   newReleases: AlbumSummary[];
@@ -75,56 +76,18 @@ export function HomeFeed({
   const [recommendationsLoading, setRecommendationsLoading] = useState(true);
   const [recommendationsError, setRecommendationsError] = useState("");
 
-  const { artistIds, excludedAlbumIds } = useMemo(() => {
-    const ownReviews = reviews.filter(
-      (review) => review.authorHandle === profile.handle,
-    );
-    const trackedEntries = Object.values(trackedAlbums).sort((a, b) =>
-      b.updatedAt.localeCompare(a.updatedAt),
-    );
-    const savedAlbums = [
-      ...(profile.topAlbums ?? []),
-      ...trackedEntries.map((entry) => entry.album),
-      ...listenlist,
-      ...collection.map((entry) => entry.album),
-      ...ownReviews.map((review) => review.album),
-    ];
-    const albumsThatReflectTaste = [
-      ...(profile.topAlbums ?? []),
-      ...trackedEntries
-        .filter((entry) => entry.status !== "dropped")
-        .map((entry) => entry.album),
-      ...listenlist,
-      ...collection.map((entry) => entry.album),
-      ...ownReviews
-        .filter((review) => review.rating >= 4)
-        .map((review) => review.album),
-    ];
-    const albumArtistIds = albumsThatReflectTaste.map((album) => album.artistId);
-    const sourceArtistIds = [
-      ...(profile.topArtists ?? []).map((artist) => artist.id),
-      ...albumArtistIds.slice(0, 3),
-      ...followedArtists.map((artist) => artist.id),
-      ...albumArtistIds.slice(3),
-    ];
-
-    return {
-      artistIds: Array.from(
-        new Set(
-          sourceArtistIds.filter(
-            (id) => /^\d{1,15}$/.test(id) && Number(id) > 0,
-          ),
-        ),
-      ).slice(0, 6),
-      excludedAlbumIds: Array.from(
-        new Set(
-          savedAlbums
-            .map((album) => album.id)
-            .filter((id) => /^\d{1,15}$/.test(id)),
-        ),
-      ).slice(0, 250),
-    };
-  }, [collection, followedArtists, listenlist, profile, reviews, trackedAlbums]);
+  const { artistIds, excludedAlbumIds } = useMemo(
+    () =>
+      getRecommendationInputs({
+        profile,
+        reviews,
+        followedArtists,
+        trackedAlbums,
+        listenlist,
+        collection,
+      }),
+    [collection, followedArtists, listenlist, profile, reviews, trackedAlbums],
+  );
 
   useEffect(() => {
     seedFromCatalog([...newReleases, ...trending], topArtists);
@@ -182,7 +145,7 @@ export function HomeFeed({
   }, [artistIds, excludedAlbumIds, ready]);
 
   const heroAlbum = newReleases[0];
-  const subNewReleases = newReleases.slice(1, 6);
+  const subNewReleases = newReleases.slice(1, 4);
   const friendHandles = new Set(friends.map((friend) => friend.handle));
   const friendReviews = reviews
     .filter((review) => friendHandles.has(review.authorHandle))
@@ -200,7 +163,7 @@ export function HomeFeed({
           >
             <div className="col-span-3 h-[160px] animate-pulse rounded-[28px] bg-white/10" />
             <div className="col-span-3 grid grid-cols-3 gap-[5px]">
-              {Array.from({ length: 5 }, (_, index) => (
+              {Array.from({ length: 3 }, (_, index) => (
                 <div
                   key={`release-loading-${index}`}
                   className="h-[160px] animate-pulse rounded-[28px] bg-white/10"
