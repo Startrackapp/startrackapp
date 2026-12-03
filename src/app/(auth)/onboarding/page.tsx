@@ -23,8 +23,13 @@ export default function OnboardingPage() {
   );
 
   const advance = async (skip = false) => {
-    if (step === 1 && !skip && !pseudo.trim()) {
-      setErrorMessage("Choisis un nom d’utilisateur pour continuer.");
+    const trimmedPseudo = pseudo.trim();
+    if (
+      step === 1 &&
+      !skip &&
+      (trimmedPseudo.length < 2 || trimmedPseudo.length > 30)
+    ) {
+      setErrorMessage("Le nom d’utilisateur doit contenir entre 2 et 30 caractères.");
       return;
     }
     setErrorMessage("");
@@ -79,6 +84,8 @@ export default function OnboardingPage() {
             <input
               value={pseudo}
               onChange={(e) => setPseudo(e.target.value)}
+              minLength={2}
+              maxLength={30}
               placeholder="Nom d’utilisateur"
               aria-label="Nom d’utilisateur"
               className="h-10 w-full rounded-full bg-bg-light px-3 text-sm text-text-form outline-none placeholder:text-text-form/90"
