@@ -9,13 +9,26 @@ import type { AlbumSummary } from "@/types/startrack";
 type Tab = "albums" | "artistes" | "listenlist";
 
 export default function BibliothequePage() {
-  const { trackedAlbums, listenlist, followedArtists } = useStartrack();
+  const { trackedAlbums, listenlist, followedArtists, theme } = useStartrack();
   const [tab, setTab] = useState<Tab>("albums");
 
   const entries = Object.values(trackedAlbums);
-  const started = entries.filter((e) => e.status === "started").map((e) => e.album);
-  const completed = entries.filter((e) => e.status === "completed").map((e) => e.album);
-  const dropped = entries.filter((e) => e.status === "dropped").map((e) => e.album);
+  const compareByReleaseDate = (a: AlbumSummary, b: AlbumSummary) =>
+    (b.releaseDate ?? "").localeCompare(a.releaseDate ?? "") ||
+    a.title.localeCompare(b.title, "fr", { sensitivity: "base" });
+  const started = entries
+    .filter((e) => e.status === "started")
+    .map((e) => e.album)
+    .sort(compareByReleaseDate);
+  const completed = entries
+    .filter((e) => e.status === "completed")
+    .map((e) => e.album)
+    .sort(compareByReleaseDate);
+  const dropped = entries
+    .filter((e) => e.status === "dropped")
+    .map((e) => e.album)
+    .sort(compareByReleaseDate);
+  const sortedListenlist = [...listenlist].sort(compareByReleaseDate);
 
   const tabs: Array<{ id: Tab; label: string }> = [
     { id: "albums", label: "Albums" },
@@ -41,8 +54,12 @@ export default function BibliothequePage() {
                 onClick={() => setTab(id)}
                 className={`h-[38px] shrink-0 rounded-full border px-3.5 text-[13px] transition-colors ${
                   active
-                    ? "border-white/25 bg-[#4a3222] text-bg-light"
-                    : "border-white/25 bg-transparent text-bg-light/85"
+                    ? theme === "light"
+                      ? "border-[#d0c7ae] bg-[#eadfca] text-[#222222]"
+                      : "border-white/25 bg-[#4a3222] text-[#fff7de]"
+                    : theme === "light"
+                      ? "border-[#c1b8a2] bg-transparent text-[#222222]/85"
+                      : "border-white/25 bg-transparent text-bg-light/85"
                 }`}
               >
                 {label}
@@ -92,8 +109,8 @@ export default function BibliothequePage() {
 
         {tab === "listenlist" && (
           <div className="mt-4">
-            {listenlist.length > 0 ? (
-              <LibraryAlbumGrid albums={listenlist} />
+            {sortedListenlist.length > 0 ? (
+              <LibraryAlbumGrid albums={sortedListenlist} />
             ) : (
               <p className="text-xs text-bg-light/60">
                 Ta Listenlist est vide.

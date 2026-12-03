@@ -118,7 +118,7 @@ export default function ProfilPage() {
         <div className="relative z-10 -mt-[120px] px-5">
           {/* Avatar + Pseudo */}
           <div className="-ml-1 flex min-h-[109px] items-start gap-4">
-            <div className="h-[102px] w-[102px] shrink-0 overflow-hidden rounded-full border-[3px] border-bg-dark bg-[#dfe2e7]">
+            <div className="h-[102px] w-[102px] shrink-0 overflow-hidden rounded-full bg-[#dfe2e7]">
               <FriendAvatar
                 friend={{
                   name: profile.username,
@@ -134,7 +134,11 @@ export default function ProfilPage() {
               </h1>
               <p className="text-xs text-bg-light/70">{profile.handle}</p>
               <p className="text-xs text-bg-light/85 truncate">
-                <Link href="/amis" className="text-text-main hover:underline">
+                <Link
+                  href="/amis"
+                  className="hover:underline"
+                  style={{ color: profileTheme.textColor }}
+                >
                   {friends.length} amis
                 </Link>{" "}
                 · {profile.bio}

@@ -248,6 +248,7 @@ function ProfileEditor() {
             </h2>
             <div className="mt-3 space-y-4 rounded-[22px] border border-bg-light/10 bg-bg-light/5 p-4">
               <ProfileColorField
+                key={`primary-${primaryColor}`}
                 id="profile-primary-color"
                 label="Couleur principale"
                 description="Fond de ton profil"
@@ -255,6 +256,7 @@ function ProfileEditor() {
                 onChange={setPrimaryColor}
               />
               <ProfileColorField
+                key={`text-${textColor}`}
                 id="profile-text-color"
                 label="Couleur de l’écriture"
                 description="Texte affiché sur ton profil"
@@ -269,7 +271,9 @@ function ProfileEditor() {
                 />
                 <div>
                   <p className="text-sm font-medium text-bg-light">Aperçu du profil</p>
-                  <p className="text-xs text-bg-light">Texte de ton profil</p>
+                  <p className="text-xs" style={{ color: textColor }}>
+                    Texte de ton profil
+                  </p>
                 </div>
               </div>
             </div>
@@ -359,6 +363,13 @@ function ProfileColorField({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const [hexValue, setHexValue] = useState(value);
+
+  const updateHexValue = (nextValue: string) => {
+    setHexValue(nextValue);
+    if (/^#[\da-f]{6}$/i.test(nextValue)) onChange(nextValue);
+  };
+
   return (
     <div className="flex items-center justify-between gap-3 rounded-2xl border border-bg-light/10 bg-bg-dark/50 p-3">
       <div className="min-w-0">
@@ -368,9 +379,18 @@ function ProfileColorField({
         <p className="mt-1 text-xs text-bg-light/60">{description}</p>
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        <span className="font-mono text-[10px] uppercase text-bg-light/60">
-          {value}
-        </span>
+        <input
+          type="text"
+          value={hexValue}
+          aria-label={`${label} en hexadécimal`}
+          autoCapitalize="characters"
+          maxLength={7}
+          onChange={(event) => updateHexValue(event.target.value)}
+          onBlur={() => {
+            if (!/^#[\da-f]{6}$/i.test(hexValue)) setHexValue(value);
+          }}
+          className="h-9 w-[76px] rounded-lg border border-bg-light/20 bg-bg-dark px-2 font-mono text-[11px] uppercase text-bg-light outline-none focus:ring-2 focus:ring-action-main"
+        />
         <label
           htmlFor={id}
           className="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-bg-light/40 p-1 focus-within:ring-2 focus-within:ring-action-main"

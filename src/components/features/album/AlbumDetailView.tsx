@@ -124,6 +124,7 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
   const [shareOpen, setShareOpen] = useState(false);
   const [listPickerOpen, setListPickerOpen] = useState(false);
   const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
+  const [previewError, setPreviewError] = useState("");
   const [deleteReviewConfirm, setDeleteReviewConfirm] = useState<Review | null>(null);
   const [albumPalette, setAlbumPalette] = useState(DEFAULT_ALBUM_PALETTE);
   const [loadedCoverUrl, setLoadedCoverUrl] = useState<string | null>(null);
@@ -186,18 +187,39 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
   }, [coverUrl]);
 
   const handlePlayPreview = (trackId: string, previewUrl?: string) => {
-    if (!previewUrl) return;
+    if (!previewUrl) {
+      setPreviewError("Aucun extrait n’est disponible pour ce morceau.");
+      return;
+    }
+    setPreviewError("");
     if (playingTrackId === trackId) {
       audioRef.current?.pause();
+      audioRef.current = null;
       setPlayingTrackId(null);
       return;
     }
     audioRef.current?.pause();
     const audio = new Audio(previewUrl);
     audioRef.current = audio;
-    audio.onended = () => setPlayingTrackId(null);
-    audio.play().catch(() => setPlayingTrackId(null));
-    setPlayingTrackId(trackId);
+    const handlePlaybackError = () => {
+      if (audioRef.current !== audio) return;
+      audioRef.current = null;
+      setPlayingTrackId(null);
+      setPreviewError("Impossible de lire cet extrait.");
+    };
+    audio.onended = () => {
+      if (audioRef.current === audio) {
+        audioRef.current = null;
+        setPlayingTrackId(null);
+      }
+    };
+    audio.onerror = handlePlaybackError;
+    void audio.play().then(
+      () => {
+        if (audioRef.current === audio) setPlayingTrackId(trackId);
+      },
+      handlePlaybackError,
+    );
   };
 
   return (
@@ -394,11 +416,16 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
                     type="button"
                     onClick={() => handlePlayPreview(track.id, track.previewUrl)}
                     aria-label={
-                      isPlaying
-                        ? `Mettre en pause ${track.title}`
-                        : `Écouter ${track.title}`
+                      !track.previewUrl
+                        ? `Aucun extrait disponible pour ${track.title}`
+                        : isPlaying
+                          ? `Mettre en pause ${track.title}`
+                          : `Écouter ${track.title}`
                     }
-                    className="flex h-7 w-7 items-center justify-center rounded-full"
+                    aria-pressed={isPlaying}
+                    disabled={!track.previewUrl}
+                    title={!track.previewUrl ? "Aucun extrait disponible" : undefined}
+                    className="flex h-7 w-7 items-center justify-center rounded-full disabled:opacity-40"
                   >
                     <TrackPlayIcon isPlaying={isPlaying} />
                   </button>
@@ -414,6 +441,11 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
               </div>
             );
           })}
+          {previewError && (
+            <p role="status" className="px-2 text-xs text-action-error">
+              {previewError}
+            </p>
+          )}
         </section>
 
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2">

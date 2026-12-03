@@ -81,7 +81,7 @@ export function MobileTopBar({ title, showBell = true }: MobileTopBarProps) {
               id="notifications-popover"
               role="dialog"
               aria-label="Notifications"
-              className="glass-surface absolute right-0 top-[calc(100%+12px)] z-50 w-[calc(100vw-2.5rem)] max-w-[340px] rounded-[24px] p-4 text-bg-light"
+              className="glass-surface notifications-glass absolute right-0 top-[calc(100%+12px)] z-50 w-[calc(100vw-2.5rem)] max-w-[340px] rounded-[24px] p-4 text-[#fff7de]"
               style={{ position: "absolute" }}
             >
               <div className="mb-3 flex items-center justify-between">
@@ -96,7 +96,7 @@ export function MobileTopBar({ title, showBell = true }: MobileTopBarProps) {
               </div>
 
               {friendRequests.length === 0 ? (
-                <p className="py-2 text-sm text-bg-light/70">
+                <p className="py-2 text-sm text-[#fff7de]/70">
                   Aucune nouvelle demande.
                 </p>
               ) : (
@@ -108,10 +108,10 @@ export function MobileTopBar({ title, showBell = true }: MobileTopBarProps) {
                         className="h-9 w-9 shrink-0 rounded-full object-cover"
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm text-bg-light">
+                        <p className="truncate text-sm text-[#fff7de]">
                           {sender.name}
                         </p>
-                        <p className="truncate text-[11px] text-bg-light/60">
+                        <p className="truncate text-[11px] text-[#fff7de]/60">
                           {sender.handle}
                         </p>
                       </div>
@@ -126,7 +126,7 @@ export function MobileTopBar({ title, showBell = true }: MobileTopBarProps) {
                         <button
                           type="button"
                           onClick={() => declineFriendRequest(id)}
-                          className="rounded-full border border-white/20 px-2.5 py-1.5 text-[11px] text-bg-light/75"
+                          className="rounded-full border border-white/20 px-2.5 py-1.5 text-[11px] text-[#fff7de]/75"
                         >
                           Refuser
                         </button>

@@ -188,6 +188,26 @@ body::-webkit-scrollbar {
   z-index: 1;
 }
 
+.glass-surface.notifications-glass {
+  border-color: rgba(255, 247, 222, 0.18);
+  background: linear-gradient(
+    140deg,
+    rgba(43, 43, 43, 0.97) 0%,
+    rgba(27, 27, 27, 0.96) 52%,
+    rgba(48, 34, 42, 0.97) 100%
+  );
+}
+
+:root[data-theme="light"] .glass-surface.notifications-glass {
+  border-color: rgba(255, 247, 222, 0.2);
+}
+
+@media (max-width: 767px) {
+  body:has(input:focus, textarea:focus) .glass-pill-nav {
+    display: none;
+  }
+}
+
 /* Bottom navigation liquid glass */
 .glass-pill-nav {
   position: fixed;

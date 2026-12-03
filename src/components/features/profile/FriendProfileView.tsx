@@ -91,7 +91,7 @@ export function FriendProfileView({ friendId }: { friendId: string }) {
         <div className="-ml-1 flex min-h-[109px] items-start gap-4">
           <FriendAvatar
             friend={friend}
-            className="h-[102px] w-[102px] shrink-0 rounded-full border-[3px] border-bg-dark object-cover"
+            className="h-[102px] w-[102px] shrink-0 rounded-full object-cover"
           />
           <div className="min-w-0 flex-1 space-y-1 pt-6">
             <h1 className="truncate font-display text-[30px] leading-none text-bg-light">

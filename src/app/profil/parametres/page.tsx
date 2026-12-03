@@ -11,6 +11,7 @@ export default function ParametresPage() {
   const router = useRouter();
   const { email, theme, setTheme, signOut, deleteAccount } = useStartrack();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [accountForm, setAccountForm] = useState<"email" | "password" | null>(null);
   const [newEmail, setNewEmail] = useState("");
@@ -19,6 +20,7 @@ export default function ParametresPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [accountMessage, setAccountMessage] = useState("");
   const [accountError, setAccountError] = useState("");
+  const [signOutError, setSignOutError] = useState("");
   const [savingAccount, setSavingAccount] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -110,7 +112,7 @@ export default function ParametresPage() {
       await signOut();
       router.replace("/connexion");
     } catch (error) {
-      setAccountError(
+      setSignOutError(
         error instanceof Error ? error.message : "Impossible de se déconnecter.",
       );
     } finally {
@@ -326,7 +328,10 @@ export default function ParametresPage() {
           <div className="space-y-3">
             <button
               type="button"
-              onClick={() => void handleSignOut()}
+              onClick={() => {
+                setSignOutError("");
+                setConfirmSignOut(true);
+              }}
               className="glass-surface flex w-full items-center gap-3 rounded-[28px] p-4 text-left transition-transform active:scale-[0.99]"
               disabled={signingOut}
             >
@@ -398,6 +403,55 @@ export default function ParametresPage() {
           Conditions d’utilisation
         </Link>
       </div>
+
+      {confirmSignOut && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-5"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !signingOut) {
+              setConfirmSignOut(false);
+            }
+          }}
+        >
+          <section
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="sign-out-title"
+            aria-describedby="sign-out-description"
+            className="glass-surface w-full max-w-[353px] rounded-[30px] p-5"
+          >
+            <h2 id="sign-out-title" className="font-display text-xl text-text-main">
+              Es-tu sûr de vouloir te déconnecter ?
+            </h2>
+            <p id="sign-out-description" className="mt-3 text-sm leading-6 text-bg-light/70">
+              Tu devras te reconnecter pour accéder à ton compte.
+            </p>
+            {signOutError && (
+              <p role="alert" className="mt-3 text-sm text-action-error">
+                {signOutError}
+              </p>
+            )}
+            <div className="mt-5 flex gap-3">
+              <button
+                type="button"
+                onClick={() => setConfirmSignOut(false)}
+                disabled={signingOut}
+                className="flex-1 rounded-full border border-bg-light/20 px-4 py-3 text-sm text-bg-light transition-colors hover:bg-bg-light/10 disabled:opacity-60"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                disabled={signingOut}
+                className="flex-1 rounded-full bg-action-main px-4 py-3 text-sm font-medium text-bg-light disabled:opacity-60"
+              >
+                {signingOut ? "Déconnexion…" : "Me déconnecter"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {confirmDelete && (
         <div
