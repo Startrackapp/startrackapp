@@ -192,9 +192,19 @@ body::-webkit-scrollbar {
   border-color: rgba(255, 247, 222, 0.18);
   background: linear-gradient(
     140deg,
-    rgba(43, 43, 43, 0.97) 0%,
-    rgba(27, 27, 27, 0.96) 52%,
-    rgba(48, 34, 42, 0.97) 100%
+    rgba(32, 32, 32, 0.99) 0%,
+    rgba(20, 20, 20, 0.99) 52%,
+    rgba(34, 24, 30, 0.99) 100%
+  );
+}
+
+.glass-surface.notifications-glass::before {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.05),
+    transparent 38%,
+    transparent 72%,
+    rgba(255, 123, 179, 0.03)
   );
 }
 
