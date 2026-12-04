@@ -18,11 +18,23 @@ export default function AmisPage() {
   return (
     <MobileShell showTopBar={false} noPadding>
       <div className="px-5 pb-6 pt-7">
-        <h1 className="font-display text-[36px] leading-none startrack-gradient-text">
-          Amis
-        </h1>
+        <div className="flex items-center justify-between">
+          <h1 className="font-display text-[36px] leading-none startrack-gradient-text">
+            Amis
+          </h1>
+          <button
+            type="button"
+            aria-label="Ajouter un ami"
+            aria-haspopup="dialog"
+            aria-expanded={addFriendOpen}
+            onClick={() => setAddFriendOpen(true)}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-action-main"
+          >
+            <img src="/icons/ajouter_ami.svg" alt="" width="18" height="18" />
+          </button>
+        </div>
 
-        <div className="mt-4 flex items-center gap-2.5">
+        <div className="mt-3">
           <input
             type="search"
             value={query}
@@ -31,16 +43,6 @@ export default function AmisPage() {
             placeholder="Recherche un startraker"
             className="h-12 min-w-0 flex-1 rounded-full bg-[#ffdbea] px-4 text-sm text-text-form outline-none placeholder:text-text-form/90 focus:ring-2 focus:ring-text-main/50"
           />
-          <button
-            type="button"
-            aria-label="Ajouter un ami"
-            aria-haspopup="dialog"
-            aria-expanded={addFriendOpen}
-            onClick={() => setAddFriendOpen(true)}
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-action-main"
-          >
-            <img src="/icons/ajouter_ami.svg" alt="" width="20" height="20" />
-          </button>
         </div>
 
         <div className="mt-3">

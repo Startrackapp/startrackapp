@@ -134,6 +134,7 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
 
   const tracked = trackedAlbums[album.id];
   const isCompleted = tracked?.status === "completed";
+  const isDropped = tracked?.status === "dropped";
   const checkedSet = new Set(tracked?.checkedTrackIds ?? []);
   const inListenlist = listenlist.some((item) => item.id === album.id);
   const hasVinyl = collection.some(
@@ -289,6 +290,29 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
         </div>
 
         <div className="mt-6 flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() =>
+              setAlbumStatus(
+                album,
+                isDropped ? "started" : "dropped",
+                album.tracks.length,
+              )
+            }
+            aria-label={
+              isDropped
+                ? "Reprendre cet album"
+                : "Marquer l’album comme abandonné"
+            }
+            aria-pressed={isDropped}
+            className={`glass-circle flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+              isDropped
+                ? "border-action-error bg-action-error/20 text-action-error"
+                : "text-bg-light"
+            }`}
+          >
+            <CrossIcon />
+          </button>
           <button
             type="button"
             onClick={() =>
@@ -478,15 +502,6 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
           >
             Liste
           </button>
-          {tracked?.status === "started" && (
-            <button
-              type="button"
-              onClick={() => setAlbumStatus(album, "dropped", album.tracks.length)}
-              className="cursor-pointer rounded-full border border-bg-light/25 px-3 py-1 text-[11px] text-bg-light/50 hover:text-action-error"
-            >
-              Marquer arrêté
-            </button>
-          )}
         </div>
 
         {listPickerOpen && (
@@ -655,6 +670,23 @@ function TrackPlayIcon({ isPlaying }: { isPlaying: boolean }) {
       ) : (
         <path d="M8 5v14l11-7z" />
       )}
+    </svg>
+  );
+}
+
+function CrossIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+    >
+      <path d="m6 6 12 12M18 6 6 18" />
     </svg>
   );
 }

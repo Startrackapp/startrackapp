@@ -68,35 +68,43 @@ export default function ActivitePage() {
           </div>
         ) : (
           <div className="mt-5 space-y-3 pb-4">
-            {friendGroups.map((group) => (
-              <section key={group.authorId ?? group.authorHandle} className="space-y-2">
-                {group.authorId ? (
-                  <Link
-                    href={`/amis/${group.authorId}`}
-                    aria-label={`Voir le profil de ${group.authorName}`}
-                    className="flex items-center gap-3 px-1"
-                  >
-                    <ActivityAuthorAvatar group={group} />
-                    <h2 className="font-display text-[20px] leading-tight text-text-main">
-                      {group.authorName}
-                    </h2>
-                  </Link>
-                ) : (
-                  <div className="flex items-center gap-3 px-1">
-                    <ActivityAuthorAvatar group={group} />
-                    <h2 className="font-display text-[20px] leading-tight text-text-main">
-                      {group.authorName}
-                    </h2>
-                  </div>
-                )}
+            {friendGroups.map((group) => {
+              const profileId =
+                group.authorId ??
+                friends.find((friend) => friend.handle === group.authorHandle)?.id;
+              const authorHeading = (
+                <>
+                  <ActivityAuthorAvatar group={group} />
+                  <h2 className="font-display text-[20px] leading-tight text-text-main">
+                    {group.authorName}
+                  </h2>
+                </>
+              );
 
-                <div className="space-y-2.5">
-                  {group.reviews.map((review) => (
-                    <FriendActivityReview key={review.id} review={review} />
-                  ))}
-                </div>
-              </section>
-            ))}
+              return (
+                <section key={group.authorId ?? group.authorHandle} className="space-y-2">
+                  {profileId ? (
+                    <Link
+                      href={`/amis/${profileId}`}
+                      aria-label={`Voir le profil de ${group.authorName}`}
+                      className="flex items-center gap-3 px-1"
+                    >
+                      {authorHeading}
+                    </Link>
+                  ) : (
+                    <div className="flex items-center gap-3 px-1">
+                      {authorHeading}
+                    </div>
+                  )}
+
+                  <div className="space-y-2.5">
+                    {group.reviews.map((review) => (
+                      <FriendActivityReview key={review.id} review={review} />
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
           </div>
         )}
       </div>

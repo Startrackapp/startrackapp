@@ -7,6 +7,7 @@ import { useStartrack } from "@/lib/store";
 import { getProfileTheme } from "@/lib/profile-theme";
 import type {
   AlbumSummary,
+  CollectionEntry,
   ArtistSummary,
   Review,
 } from "@/types/startrack";
@@ -31,6 +32,9 @@ export function FriendProfileView({ friendId }: { friendId: string }) {
     friend?.topAlbums?.length
       ? friend.topAlbums.slice(0, 4)
       : friendReviews.slice(0, 4).map((review) => review.album);
+  const collection = [...(friend?.collection ?? [])].sort((a, b) =>
+    b.addedAt.localeCompare(a.addedAt),
+  );
 
   useEffect(() => {
     let refreshing = false;
@@ -70,6 +74,19 @@ export function FriendProfileView({ friendId }: { friendId: string }) {
         className="relative h-[205px] w-full overflow-hidden bg-gradient-to-b from-bg-light via-[#b8b5a9] to-bg-dark"
         style={{ backgroundColor: profileTheme.primaryColor }}
       >
+        <Link
+          href="/amis"
+          aria-label="Retour à mes amis"
+          className="glass-circle absolute left-5 top-4 flex h-10 w-10 items-center justify-center rounded-full"
+        >
+          <img
+            src="/icons/arrow.svg"
+            alt=""
+            width="10"
+            height="16"
+            className="rotate-180"
+          />
+        </Link>
         {friend.bannerUrl && (
           <img
             src={friend.bannerUrl}
@@ -218,9 +235,17 @@ export function FriendProfileView({ friendId }: { friendId: string }) {
 
         {tab === "collection" && (
           <div className="mt-4 pb-4">
-            <p className="text-xs text-bg-light/60">
-              Aucun album dans sa collection publique.
-            </p>
+            {collection.length > 0 ? (
+              <div className="grid grid-cols-3 gap-2.5">
+                {collection.map((entry) => (
+                  <FriendCollectionCard key={`${entry.album.id}-${entry.format}`} entry={entry} />
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-bg-light/60">
+                Aucun album dans sa collection publique.
+              </p>
+            )}
           </div>
         )}
       </div>
@@ -242,6 +267,17 @@ function FriendAlbumCard({ album }: { album: AlbumSummary }) {
         {album.title}
       </p>
     </Link>
+  );
+}
+
+function FriendCollectionCard({ entry }: { entry: CollectionEntry }) {
+  return (
+    <div className="min-w-0">
+      <FriendAlbumCard album={entry.album} />
+      <p className="mt-1 truncate text-center text-[10px] text-bg-light/60">
+        {entry.format === "vinyl" ? "Vinyle" : "CD"}
+      </p>
+    </div>
   );
 }
 

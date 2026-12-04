@@ -52,6 +52,7 @@ interface ProfileRow {
   text_color: string;
   top_artists: ArtistSummary[];
   top_albums: AlbumSummary[];
+  collection: CollectionEntry[];
 }
 
 interface FriendshipRow {
@@ -83,7 +84,7 @@ interface MessageRow {
 }
 
 const PROFILE_COLUMNS =
-  "id,username,handle,bio,avatar_url,banner_url,primary_color,text_color,top_artists,top_albums";
+  "id,username,handle,bio,avatar_url,banner_url,primary_color,text_color,top_artists,top_albums,collection";
 
 function mapProfile(row: ProfileRow): UserProfile {
   return {
@@ -111,6 +112,7 @@ function mapFriend(row: ProfileRow): Friend {
     textColor: row.text_color,
     topArtists: row.top_artists ?? [],
     topAlbums: row.top_albums ?? [],
+    collection: row.collection ?? [],
   };
 }
 
@@ -318,6 +320,22 @@ export async function saveProfile(
       text_color: profile.textColor ?? DEFAULT_PROFILE_TEXT_COLOR,
       top_artists: profile.topArtists ?? [],
       top_albums: profile.topAlbums ?? [],
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", userId);
+
+  if (error) throw error;
+}
+
+export async function savePublicCollection(
+  supabase: SupabaseClient,
+  userId: string,
+  collection: CollectionEntry[],
+) {
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      collection,
       updated_at: new Date().toISOString(),
     })
     .eq("id", userId);

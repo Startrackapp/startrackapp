@@ -35,6 +35,7 @@ import {
   loadSocialState,
   loadUserData,
   saveAppState,
+  savePublicCollection,
   saveProfile,
   type PersistedAppState,
 } from "@/lib/supabase-data";
@@ -273,6 +274,22 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
     state.onboardingCompleted,
     supabase,
   ]);
+
+  useEffect(() => {
+    if (!ready || !userId || loadedUserId.current !== userId || !supabase) return;
+    const timer = window.setTimeout(() => {
+      void savePublicCollection(supabase, userId, state.collection).catch(
+        (error: unknown) => {
+          setStoreError(
+            error instanceof Error
+              ? error.message
+              : "Impossible de partager la collection du profil.",
+          );
+        },
+      );
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [ready, userId, state.collection, supabase]);
 
   useEffect(() => {
     if (ready) document.documentElement.dataset.theme = state.theme;

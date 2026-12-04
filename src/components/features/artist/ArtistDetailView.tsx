@@ -146,7 +146,7 @@ export function ArtistDetailView({ artist }: { artist: ArtistDetail }) {
                       : "bg-bg-dark/70 text-bg-light"
                   }`}
                 >
-                  <AlbumCheckIcon />
+                  {isCompleted && <AlbumCheckIcon />}
                 </button>
               </div>
             );

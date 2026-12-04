@@ -86,6 +86,7 @@ export interface Friend {
   textColor?: string;
   topArtists?: ArtistSummary[];
   topAlbums?: AlbumSummary[];
+  collection?: CollectionEntry[];
 }
 
 export interface FriendRequest {

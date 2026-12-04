@@ -183,7 +183,7 @@ export function ChatThreadView({ friendId }: { friendId: string }) {
           return (
           <div
             key={m.id}
-            className={`flex ${m.sender === "me" ? "justify-end" : "justify-start"}`}
+            className={`flex flex-col ${m.sender === "me" ? "items-end" : "items-start"}`}
           >
             {sharedAlbum ? (
               <div
@@ -231,11 +231,17 @@ export function ChatThreadView({ friendId }: { friendId: string }) {
                     onClick={() => toggleListenlist(sharedAlbum)}
                     className={`glass-circle flex h-9 w-9 items-center justify-center rounded-full ${
                       sharedAlbumInListenlist
-                        ? "border-action-main bg-action-main/20 text-action-main"
+                        ? "!border-action-main !bg-action-main text-white"
                         : ""
                     }`}
                   >
-                    <img src="/icons/wishlist.svg" alt="" width="14" height="17" />
+                    {sharedAlbumInListenlist ? (
+                      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none">
+                        <path d="m3 8 3.2 3.2L13 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    ) : (
+                      <img src="/icons/wishlist.svg" alt="" width="14" height="17" />
+                    )}
                   </button>
                   <button
                     type="button"
@@ -272,6 +278,11 @@ export function ChatThreadView({ friendId }: { friendId: string }) {
                 {m.text}
               </div>
             )}
+            {m.createdAt && (
+              <time className="mt-1 px-2 text-[10px] leading-3 text-bg-light/50">
+                {m.createdAt}
+              </time>
+            )}
           </div>
           );
         })}
@@ -304,7 +315,7 @@ export function ChatThreadView({ friendId }: { friendId: string }) {
           onClick={() => setShareMenuOpen((open) => !open)}
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-action-main"
         >
-          <img src="/icons/3points.svg" alt="" width="18" height="18" />
+          <img src="/icons/3points.svg" alt="" width="14" height="14" />
         </button>
         {shareMenuOpen && (
           <div
