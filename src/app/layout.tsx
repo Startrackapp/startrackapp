@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Spicy_Rice, Varela } from "next/font/google";
 import { StartrackProvider } from "@/lib/store";
 import { AuthGate } from "@/components/auth/AuthGate";
+import { AppUpdateNotice } from "@/components/layout/AppUpdateNotice";
 import "./globals.css";
 
 const spicyRice = Spicy_Rice({
@@ -43,7 +44,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           style={{ backgroundColor: "var(--app-background)" }}
         >
           <StartrackProvider>
-            <AuthGate>{children}</AuthGate>
+            <AuthGate>
+              <AppUpdateNotice />
+              {children}
+            </AuthGate>
           </StartrackProvider>
         </div>
       </body>
