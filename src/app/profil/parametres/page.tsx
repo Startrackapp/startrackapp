@@ -9,7 +9,29 @@ import { getSupabaseClient } from "@/lib/supabase";
 
 export default function ParametresPage() {
   const router = useRouter();
-  const { email, theme, setTheme, signOut, deleteAccount } = useStartrack();
+  const {
+    email,
+    userId,
+    ready,
+    accountLoaded,
+    profile,
+    theme,
+    trackedAlbums,
+    listenlist,
+    followedArtists,
+    reviews,
+    collection,
+    lists,
+    friends,
+    friendRequests,
+    sentFriendRequests,
+    conversations,
+    hydratedFromCatalog,
+    onboardingCompleted,
+    setTheme,
+    signOut,
+    deleteAccount,
+  } = useStartrack();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [deleteError, setDeleteError] = useState("");
@@ -21,6 +43,8 @@ export default function ParametresPage() {
   const [accountMessage, setAccountMessage] = useState("");
   const [accountError, setAccountError] = useState("");
   const [signOutError, setSignOutError] = useState("");
+  const [exportError, setExportError] = useState("");
+  const [exportStatus, setExportStatus] = useState("");
   const [savingAccount, setSavingAccount] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -130,6 +154,63 @@ export default function ParametresPage() {
         error instanceof Error ? error.message : "Impossible de supprimer le compte.",
       );
       return;
+    }
+  };
+
+  const exportAccountData = () => {
+    setExportError("");
+    setExportStatus("");
+    if (!userId || !accountLoaded) {
+      setExportError("Les données du compte ne sont pas encore chargées. Réessaie dans un instant.");
+      return;
+    }
+
+    try {
+      const exportData = {
+        exportedAt: new Date().toISOString(),
+        account: { id: userId, email },
+        profile,
+        preferences: { theme },
+        library: {
+          trackedAlbums,
+          listenlist,
+          followedArtists,
+          collection,
+          lists,
+          hydratedFromCatalog,
+          onboardingCompleted,
+        },
+        reviews: reviews.filter((review) => review.authorId === userId),
+        friendships: {
+          friends: friends.map(({ id, handle }) => ({ id, handle })),
+          receivedRequests: friendRequests.map(({ id, sender }) => ({
+            id,
+            senderId: sender.id,
+            senderHandle: sender.handle,
+          })),
+          sentRequests: sentFriendRequests.map(({ id, handle }) => ({
+            id,
+            handle,
+          })),
+        },
+        conversations,
+      };
+      const file = new Blob([JSON.stringify(exportData, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `startrack-donnees-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+      setExportStatus("L’export de tes données a été téléchargé sur cet appareil.");
+    } catch (error) {
+      setExportError(
+        error instanceof Error ? error.message : "Impossible de préparer l’export des données.",
+      );
     }
   };
 
@@ -267,57 +348,125 @@ export default function ParametresPage() {
             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-action-main" />
             Apparence
           </h2>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={theme === "light"}
-            aria-label={theme === "light" ? "Désactiver le mode clair" : "Activer le mode clair"}
-            onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-            className="glass-surface flex w-full items-center gap-3 rounded-[28px] p-4 text-left transition-transform active:scale-[0.99]"
-          >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-action-main/30 bg-action-main/10 text-action-main">
-              <svg
-                aria-hidden="true"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                {theme === "light" ? (
-                  <>
-                    <circle cx="12" cy="12" r="4" />
-                    <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
-                  </>
-                ) : (
-                  <path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z" />
-                )}
-              </svg>
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-display text-[16px] text-bg-light">
-                Mode {theme === "light" ? "clair" : "sombre"}
-              </span>
-              <span className="mt-1 block text-xs leading-5 text-bg-light/60">
-                Inverse les fonds beige et gris dans l’application.
-              </span>
-            </span>
-            <span
-              aria-hidden="true"
-              className={`flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors ${
-                theme === "light" ? "bg-gradient-to-r from-action-main to-text-main" : "bg-bg-light/20"
-              }`}
+          <div className="space-y-2">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={theme === "light"}
+              aria-label={theme === "light" ? "Désactiver le mode clair" : "Activer le mode clair"}
+              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+              className="glass-surface flex w-full items-center gap-3 rounded-[28px] p-4 text-left transition-transform active:scale-[0.99]"
             >
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-action-main/30 bg-action-main/10 text-action-main">
+                <svg
+                  aria-hidden="true"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  {theme === "light" ? (
+                    <>
+                      <circle cx="12" cy="12" r="4" />
+                      <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+                    </>
+                  ) : (
+                    <path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z" />
+                  )}
+                </svg>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-display text-[16px] text-bg-light">
+                  Mode {theme === "light" ? "clair" : "sombre"}
+                </span>
+                <span className="mt-1 block text-xs leading-5 text-bg-light/60">
+                  Inverse les fonds beige et gris dans l’application.
+                </span>
+              </span>
               <span
-                className={`h-5 w-5 rounded-full bg-bg-light transition-transform ${
-                  theme === "light" ? "translate-x-5" : "translate-x-0"
+                aria-hidden="true"
+                className={`flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors ${
+                  theme === "light" ? "bg-gradient-to-r from-action-main to-text-main" : "bg-bg-light/20"
                 }`}
-              />
-            </span>
-          </button>
+              >
+                <span
+                  className={`h-5 w-5 rounded-full bg-bg-light transition-transform ${
+                    theme === "light" ? "translate-x-5" : "translate-x-0"
+                  }`}
+                />
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTheme("dark")}
+              disabled={theme === "dark"}
+              className="min-h-10 px-2 text-xs text-text-main underline underline-offset-4 disabled:opacity-50"
+            >
+              Rétablir le thème par défaut
+            </button>
+          </div>
+        </section>
+
+        <section>
+          <h2 className="mb-3 flex items-center gap-2 px-1 font-display text-[18px] text-text-main">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-action-main" />
+            Mes données
+          </h2>
+          <div className="glass-surface rounded-[28px] p-4">
+            <p className="text-sm leading-6 text-bg-light/75">
+              Télécharge une copie JSON de ton profil, de ta bibliothèque, de tes avis,
+              de tes relations et de tes conversations.
+            </p>
+            <button
+              type="button"
+              onClick={exportAccountData}
+              disabled={!ready || !accountLoaded}
+              className="mt-4 min-h-11 w-full rounded-full border border-action-main/40 bg-action-main/10 px-4 text-sm text-action-main transition-colors hover:bg-action-main/20 disabled:opacity-50"
+            >
+              Télécharger mes données
+            </button>
+            {(exportError || exportStatus) && (
+              <p
+                role={exportError ? "alert" : "status"}
+                className={`mt-3 text-xs leading-5 ${
+                  exportError ? "text-action-error" : "text-text-main"
+                }`}
+              >
+                {exportError || exportStatus}
+              </p>
+            )}
+          </div>
+        </section>
+
+        <section>
+          <h2 className="mb-3 flex items-center gap-2 px-1 font-display text-[18px] text-text-main">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-action-main" />
+            Appareil et notifications
+          </h2>
+          <div className="glass-surface space-y-3 rounded-[28px] p-4 text-sm leading-6 text-bg-light/75">
+            <p>
+              La version web ne demande pas l’accès à ta caméra, ton micro, ta
+              localisation ou tes capteurs. Pour une photo de profil ou une bannière,
+              tu choisis toi-même un fichier dans le sélecteur de ton appareil.
+            </p>
+            <p>
+              La cloche affiche les demandes d’amis dans l’application ; Startrack
+              n’envoie pas de notifications push, sonores ou vibrantes.
+            </p>
+            <p>
+              La langue disponible est le français (France). Le Wi-Fi, les données
+              mobiles, le VPN, le plein écran et le Picture-in-Picture se règlent
+              dans ton navigateur ou ton système, pas dans Startrack.
+            </p>
+            <p>
+              Le mode développeur et la simulation de localisation ne sont pas
+              proposés dans cette application web.
+            </p>
+          </div>
         </section>
 
         <section>
@@ -389,7 +538,7 @@ export default function ParametresPage() {
                   Supprimer le compte
                 </span>
                 <span className="mt-1 block text-xs leading-5 text-action-error/75">
-                  Effacer le profil et les données enregistrées dans ce navigateur.
+                  Effacer le profil et les données associées à ton compte Startrack.
                 </span>
               </span>
               <span aria-hidden="true" className="text-xl leading-none text-action-error">›</span>
@@ -401,6 +550,12 @@ export default function ParametresPage() {
           className="inline-flex min-h-10 items-center text-sm text-text-main underline underline-offset-4"
         >
           Conditions d’utilisation
+        </Link>
+        <Link
+          href="/confidentialite"
+          className="ml-4 inline-flex min-h-10 items-center text-sm text-text-main underline underline-offset-4"
+        >
+          Confidentialité
         </Link>
       </div>
 

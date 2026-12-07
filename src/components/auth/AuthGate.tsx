@@ -9,6 +9,7 @@ const PUBLIC_PATHS = new Set([
   "/connexion",
   "/inscription",
   "/conditions-utilisation",
+  "/confidentialite",
   "/auth/callback",
   "/reinitialiser-mot-de-passe",
 ]);

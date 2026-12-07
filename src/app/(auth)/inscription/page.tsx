@@ -135,6 +135,16 @@ export default function InscriptionPage() {
               </Link>
             </span>
           </label>
+          <p className="text-xs leading-5 text-bg-light/70">
+            Pour comprendre comment tes données sont utilisées, consulte notre{" "}
+            <Link
+              href="/confidentialite"
+              className="text-text-main underline underline-offset-2"
+            >
+              notice de confidentialité
+            </Link>
+            . La consulter ne vaut pas consentement à des traceurs.
+          </p>
 
           <button
             type="submit"
