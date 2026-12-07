@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useStartrack } from "@/lib/store";
 import { AlbumCard } from "@/components/ui/AlbumCard";
 import { EditIcon } from "@/components/ui/EditIcon";
@@ -10,8 +11,14 @@ import type { AlbumSummary } from "@/types/startrack";
 
 export function ListDetailView({ listId }: { listId: string }) {
   const router = useRouter();
-  const { lists, updateList, deleteList, toggleAlbumInList } = useStartrack();
-  const list = lists.find((item) => item.id === listId);
+  const searchParams = useSearchParams();
+  const ownerId = searchParams.get("user");
+  const { lists, friends, updateList, deleteList, toggleAlbumInList } = useStartrack();
+  const owner = ownerId ? friends.find((friend) => friend.id === ownerId) : null;
+  const isReadOnly = Boolean(ownerId);
+  const list = isReadOnly
+    ? owner?.lists?.find((item) => item.id === listId)
+    : lists.find((item) => item.id === listId);
   const [editing, setEditing] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
@@ -54,7 +61,7 @@ export function ListDetailView({ listId }: { listId: string }) {
 
   return (
     <div className="relative min-h-full px-5 pb-8 pt-5">
-      {editing && (
+      {editing && !isReadOnly && (
         <button
           type="button"
           aria-label="Enregistrer la liste"
@@ -66,6 +73,19 @@ export function ListDetailView({ listId }: { listId: string }) {
       )}
 
       <header className="flex flex-col items-center text-center">
+        <Link
+          href={owner ? `/amis/${owner.id}` : "/profil"}
+          aria-label="Retour au profil"
+          className="glass-circle absolute left-5 top-5 flex h-10 w-10 items-center justify-center rounded-full"
+        >
+          <img
+            src="/icons/arrow.svg"
+            alt=""
+            width="10"
+            height="16"
+            className="rotate-180"
+          />
+        </Link>
         <VinylDisc coverUrl={list.albums[0]?.coverUrl} />
 
         {editing ? (
@@ -94,18 +114,20 @@ export function ListDetailView({ listId }: { listId: string }) {
               {list.bio || "bio"}
             </p>
             <div className="mt-5 flex items-center gap-3">
-              <button
-                type="button"
-                aria-label="Modifier la liste"
-                onClick={() => {
-                  setTitle(list.title);
-                  setBio(list.bio);
-                  setEditing(true);
-                }}
-                className="glass-circle flex h-10 w-10 items-center justify-center rounded-full text-bg-light"
-              >
-                <EditIcon />
-              </button>
+              {!isReadOnly && (
+                <button
+                  type="button"
+                  aria-label="Modifier la liste"
+                  onClick={() => {
+                    setTitle(list.title);
+                    setBio(list.bio);
+                    setEditing(true);
+                  }}
+                  className="glass-circle flex h-10 w-10 items-center justify-center rounded-full text-bg-light"
+                >
+                  <EditIcon />
+                </button>
+              )}
               <button
                 type="button"
                 aria-label="Partager la liste"
@@ -114,14 +136,16 @@ export function ListDetailView({ listId }: { listId: string }) {
               >
                 <img src="/icons/partage.svg" alt="" width="18" height="18" />
               </button>
-              <button
-                type="button"
-                aria-label={`Supprimer la liste ${list.title}`}
-                onClick={() => setDeleteConfirmOpen(true)}
-                className="glass-circle flex h-10 w-10 items-center justify-center rounded-full"
-              >
-                <img src="/icons/poubelle.svg" alt="" width="16" height="18" />
-              </button>
+              {!isReadOnly && (
+                <button
+                  type="button"
+                  aria-label={`Supprimer la liste ${list.title}`}
+                  onClick={() => setDeleteConfirmOpen(true)}
+                  className="glass-circle flex h-10 w-10 items-center justify-center rounded-full"
+                >
+                  <img src="/icons/poubelle.svg" alt="" width="16" height="18" />
+                </button>
+              )}
             </div>
             {shareStatus && (
               <p role="status" className="mt-2 text-xs text-bg-light/70">
@@ -135,20 +159,22 @@ export function ListDetailView({ listId }: { listId: string }) {
       {list.albums.length === 0 && !editing ? (
         <div className="mt-8 text-center">
           <p className="text-sm text-bg-light/65">Cette liste ne contient pas encore d’album.</p>
-          <button
-            type="button"
-            onClick={() => {
-              setEditing(true);
-              setPickerOpen(true);
-            }}
-            className="mt-4 rounded-full bg-action-main px-5 py-2.5 text-sm text-bg-light"
-          >
-            Ajouter un album
-          </button>
+          {!isReadOnly && (
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(true);
+                setPickerOpen(true);
+              }}
+              className="mt-4 rounded-full bg-action-main px-5 py-2.5 text-sm text-bg-light"
+            >
+              Ajouter un album
+            </button>
+          )}
         </div>
       ) : (
         <div className="mt-6 grid grid-cols-3 gap-[5px]">
-          {editing && (
+          {editing && !isReadOnly && (
             <button
               type="button"
               aria-label="Ajouter un album à la liste"
@@ -161,7 +187,7 @@ export function ListDetailView({ listId }: { listId: string }) {
           {list.albums.map((album) => (
             <div key={album.id} className="relative min-w-0">
               <AlbumCard album={album} variant="minimal" />
-              {editing && (
+              {editing && !isReadOnly && (
                 <button
                   type="button"
                   aria-label={`Retirer ${album.title} de la liste`}
@@ -176,7 +202,7 @@ export function ListDetailView({ listId }: { listId: string }) {
         </div>
       )}
 
-      {pickerOpen && (
+      {pickerOpen && !isReadOnly && (
         <AlbumPickerModal
           onClose={() => setPickerOpen(false)}
           onSelect={(album) => {
@@ -185,7 +211,7 @@ export function ListDetailView({ listId }: { listId: string }) {
           }}
         />
       )}
-      {deleteConfirmOpen && (
+      {deleteConfirmOpen && !isReadOnly && (
         <div
           className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 px-5"
           onClick={(event) => {

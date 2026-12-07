@@ -215,46 +215,18 @@ export function FriendProfileView({ friendId }: { friendId: string }) {
             <section className="space-y-2.5">
               <h2 className="font-display text-[22px] text-bg-light">Listes</h2>
               {(friend.lists ?? []).length > 0 ? (
-                <div className="space-y-3">
+                <div className="grid grid-cols-3 gap-2">
                   {(friend.lists ?? []).map((list) => (
-                    <article
+                    <Link
                       key={list.id}
-                      className="space-y-2 rounded-2xl border border-white/10 bg-white/5 p-3"
+                      href={`/listes/${list.id}?user=${friend.id}`}
+                      className="group flex min-w-0 flex-col items-center gap-1.5"
                     >
-                      <h3 className="font-display text-base text-bg-light">
+                      <FriendListDisc coverUrl={list.albums[0]?.coverUrl} />
+                      <span className="w-full truncate text-center text-[11px] text-bg-light/90">
                         {list.title}
-                      </h3>
-                      {list.bio && (
-                        <p className="text-xs leading-5 text-bg-light/70">
-                          {list.bio}
-                        </p>
-                      )}
-                      {list.albums.length > 0 ? (
-                        <div className="grid grid-cols-4 gap-2">
-                          {list.albums.map((album) => (
-                            <Link
-                              key={album.id}
-                              href={`/album/${album.id}`}
-                              aria-label={`${album.title} par ${album.artistName}`}
-                              className="block min-w-0"
-                            >
-                              <img
-                                src={album.coverUrl}
-                                alt=""
-                                className="aspect-square w-full rounded-xl object-cover"
-                              />
-                              <span className="mt-1 block truncate text-center text-[10px] text-bg-light/80">
-                                {album.title}
-                              </span>
-                            </Link>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-xs text-bg-light/55">
-                          Cette liste ne contient pas encore d’album.
-                        </p>
-                      )}
-                    </article>
+                      </span>
+                    </Link>
                   ))}
                 </div>
               ) : (
@@ -296,6 +268,25 @@ export function FriendProfileView({ friendId }: { friendId: string }) {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function FriendListDisc({ coverUrl }: { coverUrl?: string }) {
+  return (
+    <div
+      className="relative flex aspect-square w-full items-center justify-center rounded-full border border-white/10 transition-transform group-hover:rotate-12"
+      style={{
+        background:
+          "radial-gradient(circle at center, #555 0 2%, #1b1b1b 3% 15%, transparent 16%), repeating-radial-gradient(circle at center, #242424 0 1px, #080808 2px 4px, #1b1b1b 5px 6px, #050505 7px 10px)",
+      }}
+    >
+      <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-bg-light/60 bg-text-main/40">
+        {coverUrl && (
+          <img src={coverUrl} alt="" className="h-full w-full object-cover" />
+        )}
+      </div>
+      <div className="absolute h-2 w-2 rounded-full border border-white/60 bg-bg-dark" />
     </div>
   );
 }

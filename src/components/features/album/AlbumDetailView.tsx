@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import type { AlbumDetail, Review } from "@/types/startrack";
 import { useStartrack } from "@/lib/store";
 import { ReviewModal } from "./ReviewModal";
@@ -102,7 +101,6 @@ function extractAlbumPalette(image: HTMLImageElement): AlbumPalette {
 }
 
 export function AlbumDetailView({ album }: { album: AlbumDetail }) {
-  const router = useRouter();
   const {
     profile,
     trackedAlbums,
@@ -137,14 +135,6 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
     (review) => review.authorHandle === profile.handle,
   );
   const coverUrl = album.coverXlUrl || album.coverUrl;
-  const handleBack = () => {
-    if (window.history.state?.idx > 0) {
-      router.back();
-    } else {
-      router.replace("/recherche");
-    }
-  };
-
   useEffect(() => {
     return () => {
       audioRef.current?.pause();
@@ -250,9 +240,8 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
           </div>
         )}
         <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-bg-dark/35 to-bg-dark" />
-        <button
-          type="button"
-          onClick={handleBack}
+        <Link
+          href="/recherche"
           aria-label="Retour"
           className="glass-circle absolute left-5 top-5 flex h-9 w-9 items-center justify-center rounded-full text-bg-light"
         >
@@ -263,7 +252,7 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
             height="16"
             className="rotate-180"
           />
-        </button>
+        </Link>
         <h1 className="absolute inset-x-5 bottom-0 text-center font-display text-[32px] leading-tight text-bg-light">
           {album.title}
         </h1>
