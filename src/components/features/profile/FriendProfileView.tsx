@@ -115,7 +115,9 @@ export function FriendProfileView({ friendId }: { friendId: string }) {
               {friend.name}
             </h1>
             <p className="text-xs text-bg-light/70">{friend.handle}</p>
-            <p className="truncate text-xs text-bg-light/85">{friend.bio}</p>
+            <p className="line-clamp-3 text-xs leading-5 text-bg-light/85">
+              {friend.bio}
+            </p>
           </div>
         </div>
 
@@ -212,9 +214,54 @@ export function FriendProfileView({ friendId }: { friendId: string }) {
 
             <section className="space-y-2.5">
               <h2 className="font-display text-[22px] text-bg-light">Listes</h2>
-              <p className="text-xs text-bg-light/60">
-                Aucune liste publique pour le moment.
-              </p>
+              {(friend.lists ?? []).length > 0 ? (
+                <div className="space-y-3">
+                  {(friend.lists ?? []).map((list) => (
+                    <article
+                      key={list.id}
+                      className="space-y-2 rounded-2xl border border-white/10 bg-white/5 p-3"
+                    >
+                      <h3 className="font-display text-base text-bg-light">
+                        {list.title}
+                      </h3>
+                      {list.bio && (
+                        <p className="text-xs leading-5 text-bg-light/70">
+                          {list.bio}
+                        </p>
+                      )}
+                      {list.albums.length > 0 ? (
+                        <div className="grid grid-cols-4 gap-2">
+                          {list.albums.map((album) => (
+                            <Link
+                              key={album.id}
+                              href={`/album/${album.id}`}
+                              aria-label={`${album.title} par ${album.artistName}`}
+                              className="block min-w-0"
+                            >
+                              <img
+                                src={album.coverUrl}
+                                alt=""
+                                className="aspect-square w-full rounded-xl object-cover"
+                              />
+                              <span className="mt-1 block truncate text-center text-[10px] text-bg-light/80">
+                                {album.title}
+                              </span>
+                            </Link>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-bg-light/55">
+                          Cette liste ne contient pas encore d’album.
+                        </p>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-bg-light/60">
+                  Aucune liste publique pour le moment.
+                </p>
+              )}
             </section>
           </div>
         )}

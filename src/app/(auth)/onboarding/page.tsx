@@ -8,11 +8,11 @@ import type { ArtistSummary } from "@/types/startrack";
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { profile, updateProfile, setOnboardingCompleted, userId } = useStartrack();
-  const [step, setStep] = useState(
-    profile.username.trim() === "Startracker" ? 1 : 2,
+  const { profile, updateProfile, setOnboardingCompleted } = useStartrack();
+  const [step, setStep] = useState(1);
+  const [handleName, setHandleName] = useState(
+    profile.username.trim() === "Startracker" ? "" : profile.username,
   );
-  const [pseudo, setPseudo] = useState("");
   const [favoriteArtists, setFavoriteArtists] = useState<
     (ArtistSummary | null)[]
   >([null, null]);
@@ -23,38 +23,37 @@ export default function OnboardingPage() {
   );
 
   const advance = async (skip = false) => {
-    const trimmedPseudo = pseudo.trim();
     if (
-      step === 1 &&
+      step === 2 &&
       !skip &&
-      (trimmedPseudo.length < 2 || trimmedPseudo.length > 30)
+      !/^[a-z0-9._-]{2,30}$/.test(
+        handleName.trim().replace(/^@/, "").toLowerCase(),
+      )
     ) {
-      setErrorMessage("Le nom d’utilisateur doit contenir entre 2 et 30 caractères.");
+      setErrorMessage(
+        "Ton identifiant doit contenir entre 2 et 30 lettres, chiffres, points, tirets ou underscores.",
+      );
       return;
     }
     setErrorMessage("");
     setSaving(true);
     try {
-      if (step === 1 && !skip) {
-        await setOnboardingCompleted(false);
-        const slug = pseudo
-          .trim()
-          .normalize("NFD")
-          .replace(/[\u0300-\u036f]/g, "")
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-|-$/g, "");
-        await updateProfile({
-          username: pseudo.trim(),
-          handle: `@${slug || "startracker"}-${userId?.slice(0, 8) ?? ""}`,
-        });
-      }
-      if (step === 2) {
+      if (step === 1) {
         await updateProfile({ topArtists: selectedArtists });
+        setStep(2);
+      } else {
+        const handle = skip
+          ? profile.handle.replace(/^@/, "")
+          : handleName.trim().replace(/^@/, "").toLowerCase();
+        await updateProfile({
+          username:
+            skip && profile.username.trim() !== "Startracker"
+              ? profile.username
+              : handle,
+          ...(!skip ? { handle: `@${handle}` } : {}),
+        });
         await setOnboardingCompleted(true);
         router.replace("/");
-      } else {
-        setStep((s) => s + 1);
       }
     } catch (error) {
       setErrorMessage(
@@ -77,22 +76,6 @@ export default function OnboardingPage() {
           <p role="alert" className="mb-4 text-sm text-action-error">{errorMessage}</p>
         )}
         {step === 1 && (
-          <div className="space-y-7">
-            <h2 className="font-display text-[20px] leading-7 text-text-main">
-              Commence par choisir un nom !
-            </h2>
-            <input
-              value={pseudo}
-              onChange={(e) => setPseudo(e.target.value)}
-              minLength={2}
-              maxLength={30}
-              placeholder="Nom d’utilisateur"
-              aria-label="Nom d’utilisateur"
-              className="h-10 w-full rounded-full bg-bg-light px-3 text-sm text-text-form outline-none placeholder:text-text-form/90"
-            />
-          </div>
-        )}
-        {step === 2 && (
           <div className="space-y-4">
             <h2 className="font-display text-[20px] leading-7 text-text-main">
               Choisis jusqu’à 2 artistes que tu aimes !
@@ -119,16 +102,44 @@ export default function OnboardingPage() {
             ))}
           </div>
         )}
+        {step === 2 && (
+          <div className="space-y-4">
+            <h2 className="font-display text-[20px] leading-7 text-text-main">
+              Choisis ton identifiant public
+            </h2>
+            <label className="block">
+              <span className="sr-only">Identifiant public</span>
+              <span className="flex h-12 items-center rounded-full bg-bg-light px-4 text-sm text-text-form">
+                <span aria-hidden="true" className="mr-1 text-text-form/60">
+                  @
+                </span>
+                <input
+                  value={handleName}
+                  onChange={(event) => setHandleName(event.target.value)}
+                  minLength={2}
+                  maxLength={30}
+                  placeholder="identifiant"
+                  aria-label="Identifiant public"
+                  autoComplete="username"
+                  className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-text-form/70"
+                />
+              </span>
+            </label>
+            <p className="px-4 text-xs text-bg-light/65">
+              C’est cet @ que tes amis utiliseront pour te trouver.
+            </p>
+          </div>
+        )}
 
         <div className="mt-6 flex justify-end gap-2.5">
-          {step > 1 && (
+          {step === 2 && (
             <button
               type="button"
               disabled={saving}
               onClick={() => void advance(true)}
               className="h-10 rounded-full border-2 border-action-main px-3.5 text-sm text-bg-light"
             >
-              Skip
+              Passer
             </button>
           )}
           <button

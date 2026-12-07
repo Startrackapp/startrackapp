@@ -75,7 +75,7 @@ export function AddCollectionAlbumModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-collection-album-title"
-        className="flex max-h-[85vh] w-full max-w-[393px] flex-col rounded-t-[30px] border-t border-white/15 bg-bg-dark p-5 pb-8"
+        className="startrack-enter flex max-h-[85vh] w-full max-w-[393px] flex-col rounded-t-[30px] border-t border-white/15 bg-bg-dark p-5 pb-8"
       >
         <div className="mb-4 flex items-center justify-between">
           <h2

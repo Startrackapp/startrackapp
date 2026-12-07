@@ -11,8 +11,9 @@ export default function AmisPage() {
   const { friends } = useStartrack();
   const [query, setQuery] = useState("");
   const [addFriendOpen, setAddFriendOpen] = useState(false);
+  const normalizedHandle = query.trim().replace(/^@/, "").toLowerCase();
   const filteredFriends = friends.filter((friend) =>
-    `${friend.name} ${friend.handle}`.toLowerCase().includes(query.toLowerCase()),
+    friend.handle.toLowerCase().replace(/^@/, "").includes(normalizedHandle),
   );
 
   return (
@@ -39,9 +40,9 @@ export default function AmisPage() {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            aria-label="Rechercher un Startracker"
-            placeholder="Recherche un startraker"
-            className="h-12 min-w-0 flex-1 rounded-full bg-[#ffdbea] px-4 text-sm text-text-form outline-none placeholder:text-text-form/90 focus:ring-2 focus:ring-text-main/50"
+            aria-label="Rechercher un identifiant public"
+            placeholder="Rechercher un @identifiant"
+            className="block h-12 w-full rounded-full bg-[#ffdbea] px-4 text-sm text-text-form outline-none placeholder:text-text-form/90 focus:ring-2 focus:ring-text-main/50"
           />
         </div>
 

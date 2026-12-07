@@ -70,7 +70,7 @@ export function AddFriendModal({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-friend-title"
-        className="w-full max-w-[393px] rounded-t-[30px] border-t border-white/15 bg-bg-dark p-5 pb-8"
+        className="startrack-enter w-full max-w-[393px] rounded-t-[30px] border-t border-white/15 bg-bg-dark p-5 pb-8"
       >
         <div className="mb-4 flex items-center justify-between">
           <h2
@@ -94,15 +94,15 @@ export function AddFriendModal({ onClose }: { onClose: () => void }) {
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          aria-label="Rechercher un pseudo"
-          placeholder="Rechercher un pseudo"
+          aria-label="Rechercher un identifiant public"
+          placeholder="Rechercher un @identifiant"
           className="h-11 w-full rounded-full bg-[#ffdbea] px-4 text-sm text-text-form outline-none placeholder:text-text-form/80"
         />
 
         <div className="mt-4 max-h-[45vh] space-y-2 overflow-y-auto">
           {normalizedQuery.replace(/^@/, "").length < 2 ? (
             <p className="py-3 text-center text-sm text-bg-light/60">
-              Saisis au moins deux caractères du pseudo.
+              Saisis au moins deux caractères de l’identifiant public.
             </p>
           ) : isSearching ? (
             <p role="status" className="py-3 text-center text-sm text-bg-light/60">
@@ -134,7 +134,7 @@ export function AddFriendModal({ onClose }: { onClose: () => void }) {
                 >
                   <FriendAvatar
                     friend={friend}
-                    className="h-11 w-11 rounded-full object-cover"
+                    className="h-11 w-11 shrink-0 rounded-full object-cover"
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm text-bg-light">

@@ -87,6 +87,7 @@ export interface Friend {
   topArtists?: ArtistSummary[];
   topAlbums?: AlbumSummary[];
   collection?: CollectionEntry[];
+  lists?: CustomList[];
 }
 
 export interface FriendRequest {
@@ -100,6 +101,7 @@ export interface ChatMessage {
   text?: string;
   sharedAlbum?: AlbumSummary;
   createdAt: string;
+  isRead: boolean;
 }
 
 export interface Conversation {

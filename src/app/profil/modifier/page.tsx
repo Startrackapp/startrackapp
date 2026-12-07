@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import { MobileShell } from "@/components/layout/MobileShell";
+import { AvatarCropper } from "@/components/features/profile/AvatarCropper";
 import { FriendAvatar } from "@/components/ui/FriendAvatar";
 import { PlusMark } from "@/components/ui/PlusMark";
 import { useStartrack } from "@/lib/store";
@@ -38,6 +39,7 @@ function ProfileEditor() {
   const [handle, setHandle] = useState(profile.handle);
   const [bio, setBio] = useState(profile.bio);
   const [avatarUrl, setAvatarUrl] = useState(profile.avatarUrl ?? "");
+  const [avatarToCrop, setAvatarToCrop] = useState<string | null>(null);
   const [bannerUrl, setBannerUrl] = useState(profile.bannerUrl ?? "");
   const [primaryColor, setPrimaryColor] = useState(
     () => getProfileTheme(profile).primaryColor,
@@ -67,6 +69,8 @@ function ProfileEditor() {
   const readImage = (
     event: ChangeEvent<HTMLInputElement>,
     setImage: (value: string) => void,
+    onLoaded: (value: string) => void = setImage,
+    maxFileSize = 1_500_000,
   ) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -75,15 +79,19 @@ function ProfileEditor() {
       setImageError("Choisis un fichier image.");
       return;
     }
-    if (file.size > 1_500_000) {
-      setImageError("L’image doit faire moins de 1,5 Mo.");
+    if (file.size > maxFileSize) {
+      setImageError(
+        maxFileSize > 1_500_000
+          ? "La photo doit faire moins de 8 Mo."
+          : "L’image doit faire moins de 1,5 Mo.",
+      );
       return;
     }
 
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") {
-        setImage(reader.result);
+        onLoaded(reader.result);
         setImageError("");
       } else {
         setImageError("Impossible de lire cette image.");
@@ -96,11 +104,18 @@ function ProfileEditor() {
   const handleSave = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSaveError("");
+    const normalizedHandle = handle.trim().replace(/^@/, "").toLowerCase();
+    if (!/^[a-z0-9._-]{2,30}$/.test(normalizedHandle)) {
+      setSaveError(
+        "Ton identifiant doit contenir entre 2 et 30 lettres, chiffres, points, tirets ou underscores.",
+      );
+      return;
+    }
     setSaving(true);
     try {
       await updateProfile({
         username: username.trim(),
-        handle: handle.trim(),
+        handle: `@${normalizedHandle}`,
         bio: bio.trim(),
         avatarUrl,
         bannerUrl,
@@ -196,12 +211,14 @@ function ProfileEditor() {
                 type="file"
                 accept="image/*"
                 className="hidden"
-                onChange={(event) => readImage(event, setAvatarUrl)}
+                onChange={(event) =>
+                  readImage(event, setAvatarUrl, setAvatarToCrop, 8_000_000)
+                }
               />
             </div>
             <div className="min-w-0 flex-1 space-y-2 text-[13px] leading-4">
               <label className="flex items-center gap-1">
-                <span className="shrink-0 font-display text-[#697077]">Nom d’utilisateur :</span>
+                <span className="shrink-0 font-display text-[#697077]">Nom affiché :</span>
                 <input
                   aria-label="Nom d’utilisateur"
                   value={username}
@@ -210,7 +227,7 @@ function ProfileEditor() {
                 />
               </label>
               <label className="flex items-center gap-1">
-                <span className="shrink-0 text-[#697077]">Identifiant public :</span>
+                <span className="shrink-0 text-[#697077]">Identifiant public (@) :</span>
                 <input
                   aria-label="Identifiant public"
                   value={handle}
@@ -220,12 +237,14 @@ function ProfileEditor() {
               </label>
               <label className="flex items-center gap-1">
                 <span className="shrink-0 text-[#697077]">Bio :</span>
-                <input
+                <textarea
                   aria-label="Bio"
                   value={bio}
                   onChange={(event) => setBio(event.target.value)}
+                  maxLength={240}
+                  rows={3}
                   placeholder="add a bio"
-                  className="min-w-0 w-full bg-transparent text-bg-light outline-none placeholder:text-bg-light"
+                  className="min-h-16 min-w-0 w-full resize-y bg-transparent text-bg-light outline-none placeholder:text-bg-light"
                 />
               </label>
             </div>
@@ -248,7 +267,6 @@ function ProfileEditor() {
             </h2>
             <div className="mt-3 space-y-4 rounded-[22px] border border-bg-light/10 bg-bg-light/5 p-4">
               <ProfileColorField
-                key={`primary-${primaryColor}`}
                 id="profile-primary-color"
                 label="Couleur principale"
                 description="Fond de ton profil"
@@ -256,26 +274,12 @@ function ProfileEditor() {
                 onChange={setPrimaryColor}
               />
               <ProfileColorField
-                key={`text-${textColor}`}
                 id="profile-text-color"
                 label="Couleur de l’écriture"
                 description="Texte affiché sur ton profil"
                 value={textColor}
                 onChange={setTextColor}
               />
-              <div className="flex items-center gap-3 rounded-2xl bg-bg-dark/60 p-3">
-                <span
-                  aria-hidden="true"
-                  className="h-9 w-9 shrink-0 rounded-full"
-                  style={{ backgroundColor: primaryColor }}
-                />
-                <div>
-                  <p className="text-sm font-medium text-bg-light">Aperçu du profil</p>
-                  <p className="text-xs" style={{ color: textColor }}>
-                    Texte de ton profil
-                  </p>
-                </div>
-              </div>
             </div>
           </section>
 
@@ -346,6 +350,17 @@ function ProfileEditor() {
         onSelectAlbum={addAlbum}
       />
     )}
+    {avatarToCrop && (
+      <AvatarCropper
+        imageUrl={avatarToCrop}
+        onCancel={() => setAvatarToCrop(null)}
+        onCrop={(croppedImage) => {
+          setAvatarUrl(croppedImage);
+          setAvatarToCrop(null);
+          setImageError("");
+        }}
+      />
+    )}
     </>
   );
 }
@@ -363,55 +378,136 @@ function ProfileColorField({
   value: string;
   onChange: (value: string) => void;
 }) {
-  const [hexValue, setHexValue] = useState(value);
+  const [hexDraft, setHexDraft] = useState<string | null>(null);
+  const [hueDraft, setHueDraft] = useState<number | null>(null);
+  const hexValue = hexDraft ?? value;
+  const hue = hueDraft ?? colorHue(value);
 
   const updateHexValue = (nextValue: string) => {
-    setHexValue(nextValue);
-    if (/^#[\da-f]{6}$/i.test(nextValue)) onChange(nextValue);
+    setHexDraft(nextValue);
+    const normalized = nextValue.startsWith("#") ? nextValue : `#${nextValue}`;
+    if (/^#[\da-f]{6}$/i.test(normalized)) {
+      setHueDraft(colorHue(normalized));
+      onChange(normalized);
+    }
   };
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl border border-bg-light/10 bg-bg-dark/50 p-3">
-      <div className="min-w-0">
-        <label htmlFor={id} className="block text-sm font-medium text-bg-light">
-          {label}
-        </label>
-        <p className="mt-1 text-xs text-bg-light/60">{description}</p>
-      </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <input
-          type="text"
-          value={hexValue}
-          aria-label={`${label} en hexadécimal`}
-          autoCapitalize="characters"
-          maxLength={7}
-          onChange={(event) => updateHexValue(event.target.value)}
-          onBlur={() => {
-            if (!/^#[\da-f]{6}$/i.test(hexValue)) setHexValue(value);
-          }}
-          className="h-9 w-[76px] rounded-lg border border-bg-light/20 bg-bg-dark px-2 font-mono text-[11px] uppercase text-bg-light outline-none focus:ring-2 focus:ring-action-main"
-        />
-        <label
-          htmlFor={id}
-          className="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-bg-light/40 p-1 focus-within:ring-2 focus-within:ring-action-main"
-        >
-          <span
-            aria-hidden="true"
-            className="h-full w-full rounded-full border border-bg-light/20"
-            style={{ backgroundColor: value }}
-          />
+    <div className="rounded-2xl border border-bg-light/10 bg-bg-dark/50 p-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <label htmlFor={id} className="block text-sm font-medium text-bg-light">
+            {label}
+          </label>
+          <p className="mt-1 text-xs text-bg-light/60">{description}</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
           <input
-            id={id}
-            type="color"
-            value={value}
-            aria-label={label}
-            onChange={(event) => onChange(event.target.value)}
-            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            type="text"
+            value={hexValue}
+            aria-label={`${label} en hexadécimal`}
+            autoCapitalize="characters"
+            maxLength={7}
+            onChange={(event) => updateHexValue(event.target.value)}
+            onBlur={() => {
+              const normalized = hexValue.startsWith("#")
+                ? hexValue
+                : `#${hexValue}`;
+              if (/^#[\da-f]{6}$/i.test(normalized)) {
+                setHexDraft(normalized);
+                setHueDraft(colorHue(normalized));
+                onChange(normalized);
+              } else {
+                setHexDraft(null);
+                setHueDraft(null);
+              }
+            }}
+            className="h-9 w-[76px] rounded-lg border border-bg-light/20 bg-bg-dark px-2 font-mono text-[11px] uppercase text-bg-light outline-none focus:ring-2 focus:ring-action-main"
           />
-        </label>
+          <label
+            htmlFor={id}
+            className="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-bg-light/40 p-1 focus-within:ring-2 focus-within:ring-action-main"
+          >
+            <span
+              aria-hidden="true"
+              className="h-full w-full rounded-full border border-bg-light/20"
+              style={{ backgroundColor: value }}
+            />
+            <input
+              id={id}
+              type="color"
+              value={value}
+              aria-label={label}
+              onChange={(event) => {
+                setHexDraft(null);
+                setHueDraft(null);
+                onChange(event.target.value);
+              }}
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            />
+          </label>
+        </div>
       </div>
+      <input
+        type="range"
+        min="0"
+        max="359"
+        value={hue}
+        aria-label={`Nuance de ${label.toLowerCase()}`}
+        onChange={(event) => {
+          const nextHue = Number(event.target.value);
+          const nextColor = hueColor(nextHue);
+          setHueDraft(nextHue);
+          setHexDraft(nextColor);
+          onChange(nextColor);
+        }}
+        className="mt-3 block w-full accent-action-main"
+      />
     </div>
   );
+}
+
+function colorHue(hex: string) {
+  const value = hex.replace("#", "");
+  const red = parseInt(value.slice(0, 2), 16) / 255;
+  const green = parseInt(value.slice(2, 4), 16) / 255;
+  const blue = parseInt(value.slice(4, 6), 16) / 255;
+  const maximum = Math.max(red, green, blue);
+  const minimum = Math.min(red, green, blue);
+  const difference = maximum - minimum;
+  if (difference === 0) return 0;
+  const hue =
+    maximum === red
+      ? ((green - blue) / difference) % 6
+      : maximum === green
+        ? (blue - red) / difference + 2
+        : (red - green) / difference + 4;
+  return Math.round((hue * 60 + 360) % 360);
+}
+
+function hueColor(hue: number) {
+  const chroma = 0.7;
+  const secondary = chroma * (1 - Math.abs(((hue / 60) % 2) - 1));
+  const [red, green, blue] =
+    hue < 60
+      ? [chroma, secondary, 0]
+      : hue < 120
+        ? [secondary, chroma, 0]
+        : hue < 180
+          ? [0, chroma, secondary]
+          : hue < 240
+            ? [0, secondary, chroma]
+            : hue < 300
+              ? [secondary, 0, chroma]
+              : [chroma, 0, secondary];
+  const offset = 0.15;
+  return `#${[red, green, blue]
+    .map((channel) =>
+      Math.round((channel + offset) * 255)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
 }
 
 function ArtistSlot({

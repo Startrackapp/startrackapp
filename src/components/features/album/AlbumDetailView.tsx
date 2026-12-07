@@ -107,22 +107,17 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
     profile,
     trackedAlbums,
     listenlist,
-    collection,
     reviews,
-    lists,
     toggleAlbumChecked,
     toggleTrackChecked,
     toggleListenlist,
     setAlbumStatus,
-    toggleCollection,
-    toggleAlbumInList,
     deleteReview,
   } = useStartrack();
 
   const [reviewOpen, setReviewOpen] = useState(false);
   const [editingReview, setEditingReview] = useState<Review | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
-  const [listPickerOpen, setListPickerOpen] = useState(false);
   const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState("");
   const [deleteReviewConfirm, setDeleteReviewConfirm] = useState<Review | null>(null);
@@ -137,17 +132,15 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
   const isDropped = tracked?.status === "dropped";
   const checkedSet = new Set(tracked?.checkedTrackIds ?? []);
   const inListenlist = listenlist.some((item) => item.id === album.id);
-  const hasVinyl = collection.some(
-    (item) => item.album.id === album.id && item.format === "vinyl",
-  );
-  const hasCd = collection.some(
-    (item) => item.album.id === album.id && item.format === "cd",
-  );
   const albumReviews = reviews.filter((review) => review.album.id === album.id);
   const myReview = albumReviews.find(
     (review) => review.authorHandle === profile.handle,
   );
   const coverUrl = album.coverXlUrl || album.coverUrl;
+  const handleBack = () => {
+    if (window.history.length > 1) router.back();
+    else router.replace("/recherche");
+  };
 
   useEffect(() => {
     return () => {
@@ -256,7 +249,7 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
         <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-bg-dark/35 to-bg-dark" />
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={handleBack}
           aria-label="Retour"
           className="glass-circle absolute left-5 top-5 flex h-9 w-9 items-center justify-center rounded-full text-bg-light"
         >
@@ -293,29 +286,6 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
           <button
             type="button"
             onClick={() =>
-              setAlbumStatus(
-                album,
-                isDropped ? "started" : "dropped",
-                album.tracks.length,
-              )
-            }
-            aria-label={
-              isDropped
-                ? "Reprendre cet album"
-                : "Marquer l’album comme abandonné"
-            }
-            aria-pressed={isDropped}
-            className={`glass-circle flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
-              isDropped
-                ? "border-action-error bg-action-error/20 text-action-error"
-                : "text-bg-light"
-            }`}
-          >
-            <CrossIcon />
-          </button>
-          <button
-            type="button"
-            onClick={() =>
               toggleAlbumChecked(
                 album,
                 album.tracks.length,
@@ -344,6 +314,30 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
             }
           >
             <CheckIcon />
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              setAlbumStatus(
+                album,
+                isDropped ? "started" : "dropped",
+                album.tracks.length,
+              )
+            }
+            aria-label={
+              isDropped
+                ? "Reprendre cet album"
+                : "Marquer l’album comme abandonné"
+            }
+            aria-pressed={isDropped}
+            className={`glass-circle flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+              isDropped
+                ? "border-action-error bg-action-error/20 text-action-error"
+                : "text-bg-light"
+            }`}
+          >
+            <CrossIcon />
           </button>
 
           <button
@@ -471,64 +465,6 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
             </p>
           )}
         </section>
-
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => toggleCollection(album, "vinyl")}
-            className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] ${
-              hasVinyl
-                ? "border-action-main bg-action-main/20 text-action-main"
-                : "border-bg-light/25 text-bg-light/70"
-            }`}
-          >
-            Vinyle
-          </button>
-          <button
-            type="button"
-            onClick={() => toggleCollection(album, "cd")}
-            className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] ${
-              hasCd
-                ? "border-action-main bg-action-main/20 text-action-main"
-                : "border-bg-light/25 text-bg-light/70"
-            }`}
-          >
-            CD
-          </button>
-          <button
-            type="button"
-            onClick={() => setListPickerOpen((open) => !open)}
-            className="cursor-pointer rounded-full border border-bg-light/25 px-3 py-1 text-[11px] text-bg-light/70 hover:border-text-main"
-          >
-            Liste
-          </button>
-        </div>
-
-        {listPickerOpen && (
-          <div className="mt-3 space-y-2 rounded-2xl border border-white/15 bg-white/5 p-3">
-            <p className="text-xs text-bg-light/70">Ajouter à une liste :</p>
-            <div className="flex flex-wrap gap-2">
-              {lists.map((list) => {
-                const inList = list.albums.some((item) => item.id === album.id);
-                return (
-                  <button
-                    key={list.id}
-                    type="button"
-                    onClick={() => toggleAlbumInList(list.id, album)}
-                    aria-pressed={inList}
-                    className={`cursor-pointer rounded-full border px-3 py-1 text-xs ${
-                      inList
-                        ? "border-text-main bg-text-main/25 text-text-main"
-                        : "border-white/20 text-bg-light/80"
-                    }`}
-                  >
-                    {list.title}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
 
         {albumReviews.length > 0 && (
           <section className="mt-7 space-y-3 border-t border-white/10 pt-4">

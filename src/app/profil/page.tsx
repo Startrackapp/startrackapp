@@ -11,8 +11,9 @@ import { SettingsIcon } from "@/components/ui/SettingsIcon";
 import { useStartrack } from "@/lib/store";
 import { getProfileTheme } from "@/lib/profile-theme";
 import { AddCollectionAlbumModal } from "@/components/features/profile/AddCollectionAlbumModal";
+import { AlbumSearchModal } from "@/components/features/profile/AlbumSearchModal";
 import { ReviewModal } from "@/components/features/album/ReviewModal";
-import type { CollectionEntry, Review } from "@/types/startrack";
+import type { AlbumSummary, CollectionEntry, Review } from "@/types/startrack";
 
 type ProfileTab = "profil" | "activite" | "collection";
 const PROFILE_SLOTS = [0, 1, 2, 3];
@@ -27,11 +28,14 @@ export default function ProfilPage() {
     reviews,
     collection,
     toggleCollection,
+    updateProfile,
     createList,
     deleteReview,
   } = useStartrack();
   const [tab, setTab] = useState<ProfileTab>("profil");
   const [addingAlbum, setAddingAlbum] = useState(false);
+  const [addingTopAlbum, setAddingTopAlbum] = useState(false);
+  const [topAlbumError, setTopAlbumError] = useState("");
   const [editingReview, setEditingReview] = useState<Review | null>(null);
   const [newListOpen, setNewListOpen] = useState(false);
   const [newListTitle, setNewListTitle] = useState("");
@@ -133,15 +137,17 @@ export default function ProfilPage() {
                 {profile.username}
               </h1>
               <p className="text-xs text-bg-light/70">{profile.handle}</p>
-              <p className="text-xs text-bg-light/85 truncate">
+              <p className="text-xs text-bg-light/85">
                 <Link
                   href="/amis"
                   className="hover:underline"
                   style={{ color: profileTheme.textColor }}
                 >
                   {friends.length} amis
-                </Link>{" "}
-                · {profile.bio}
+                </Link>
+              </p>
+              <p className="line-clamp-3 text-xs leading-5 text-bg-light/85">
+                {profile.bio}
               </p>
             </div>
           </div>
@@ -247,11 +253,15 @@ export default function ProfilPage() {
                         showCompletedBadge={false}
                       />
                     ) : (
-                      <Link
+                      <button
                         key={`empty-album-${slot}`}
-                        href="/profil/modifier"
+                        type="button"
+                        onClick={() => {
+                          setTopAlbumError("");
+                          setAddingTopAlbum(true);
+                        }}
                         aria-label="Ajouter un album"
-                        className="block min-w-0"
+                        className="block min-w-0 text-left"
                       >
                         <div className="glass-surface flex aspect-square w-full items-center justify-center rounded-[22px]">
                           <PlusMark />
@@ -259,7 +269,7 @@ export default function ProfilPage() {
                         <p className="mt-1.5 w-full truncate text-center text-[11px] text-bg-light/90">
                           Ajouter un album
                         </p>
-                      </Link>
+                      </button>
                     );
                   })}
                 </div>
@@ -503,6 +513,28 @@ export default function ProfilPage() {
         onAdd={(album, format) => {
           toggleCollection(album, format);
           setAddingAlbum(false);
+        }}
+      />
+    )}
+    {topAlbumError && (
+      <p role="alert" className="fixed bottom-24 left-5 right-5 z-[80] rounded-2xl bg-bg-dark p-3 text-xs text-action-error">
+        {topAlbumError}
+      </p>
+    )}
+    {addingTopAlbum && (
+      <AlbumSearchModal
+        selectedAlbumIds={topAlbums.map((album) => album.id)}
+        onClose={() => setAddingTopAlbum(false)}
+        onSelect={(album: AlbumSummary) => {
+          void updateProfile({ topAlbums: [...topAlbums, album] })
+            .then(() => setAddingTopAlbum(false))
+            .catch((error: unknown) => {
+              setTopAlbumError(
+                error instanceof Error
+                  ? error.message
+                  : "Impossible d’ajouter cet album au profil.",
+              );
+            });
         }}
       />
     )}

@@ -53,6 +53,7 @@ interface ProfileRow {
   top_artists: ArtistSummary[];
   top_albums: AlbumSummary[];
   collection: CollectionEntry[];
+  lists?: CustomList[];
 }
 
 interface FriendshipRow {
@@ -81,10 +82,11 @@ interface MessageRow {
   text: string | null;
   shared_album: AlbumSummary | null;
   created_at: string;
+  read_at: string | null;
 }
 
 const PROFILE_COLUMNS =
-  "id,username,handle,bio,avatar_url,banner_url,primary_color,text_color,top_artists,top_albums,collection";
+  "id,username,handle,bio,avatar_url,banner_url,primary_color,text_color,top_artists,top_albums,collection,lists";
 
 function mapProfile(row: ProfileRow): UserProfile {
   return {
@@ -113,6 +115,7 @@ function mapFriend(row: ProfileRow): Friend {
     topArtists: row.top_artists ?? [],
     topAlbums: row.top_albums ?? [],
     collection: row.collection ?? [],
+    lists: row.lists ?? [],
   };
 }
 
@@ -154,6 +157,7 @@ function mapMessage(row: MessageRow, userId: string): ChatMessage {
     sender: row.sender_id === userId ? "me" : "them",
     text: row.text ?? undefined,
     sharedAlbum: row.shared_album ?? undefined,
+    isRead: Boolean(row.read_at),
     createdAt: Number.isNaN(createdAt.getTime())
       ? ""
       : createdAt.toLocaleTimeString("fr-FR", {
@@ -239,7 +243,7 @@ export async function loadRecentConversations(
 ): Promise<Record<string, ChatMessage[]>> {
   const { data, error } = await supabase
     .from("messages")
-    .select("id,sender_id,recipient_id,text,shared_album,created_at")
+    .select("id,sender_id,recipient_id,text,shared_album,created_at,read_at")
     .or(`sender_id.eq.${userId},recipient_id.eq.${userId}`)
     .order("created_at", { ascending: false })
     .limit(500);
@@ -255,6 +259,21 @@ export async function loadRecentConversations(
   return conversations;
 }
 
+export async function markConversationRead(
+  supabase: SupabaseClient,
+  userId: string,
+  friendId: string,
+) {
+  const { error } = await supabase
+    .from("messages")
+    .update({ read_at: new Date().toISOString() })
+    .eq("sender_id", friendId)
+    .eq("recipient_id", userId)
+    .is("read_at", null);
+
+  if (error) throw error;
+}
+
 export async function loadConversation(
   supabase: SupabaseClient,
   userId: string,
@@ -262,7 +281,7 @@ export async function loadConversation(
 ): Promise<ChatMessage[]> {
   const { data, error } = await supabase
     .from("messages")
-    .select("id,sender_id,recipient_id,text,shared_album,created_at")
+    .select("id,sender_id,recipient_id,text,shared_album,created_at,read_at")
     .or(
       `and(sender_id.eq.${userId},recipient_id.eq.${friendId}),and(sender_id.eq.${friendId},recipient_id.eq.${userId})`,
     )
@@ -336,6 +355,22 @@ export async function savePublicCollection(
     .from("profiles")
     .update({
       collection,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", userId);
+
+  if (error) throw error;
+}
+
+export async function savePublicLists(
+  supabase: SupabaseClient,
+  userId: string,
+  lists: CustomList[],
+) {
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      lists,
       updated_at: new Date().toISOString(),
     })
     .eq("id", userId);

@@ -30,14 +30,9 @@ export default function InscriptionPage() {
             setErrorMessage("");
             const form = e.currentTarget;
             const formData = new FormData(form);
-            const username = formData.get("username")?.toString().trim() ?? "";
             const email = formData.get("email")?.toString().trim() ?? "";
             const password = formData.get("password")?.toString() ?? "";
             const confirmation = formData.get("confirm-password")?.toString() ?? "";
-            if (username.length < 2 || username.length > 30) {
-              setErrorMessage("Le nom d’utilisateur doit contenir entre 2 et 30 caractères.");
-              return;
-            }
             if (!acceptedTerms) {
               setErrorMessage("Confirme avoir au moins 16 ans et accepte les conditions d’utilisation.");
               return;
@@ -62,7 +57,7 @@ export default function InscriptionPage() {
                 password,
                 options: {
                   data: {
-                    username,
+                    username: "Startracker",
                     terms_accepted_at: new Date().toISOString(),
                     terms_version: TERMS_VERSION,
                   },
@@ -100,19 +95,6 @@ export default function InscriptionPage() {
               {errorMessage}
             </p>
           )}
-          <label className="flex flex-col gap-3 text-sm text-bg-light">
-            <span>Nom d’utilisateur</span>
-            <input
-              type="text"
-              name="username"
-              autoComplete="username"
-              minLength={2}
-              maxLength={30}
-              required
-              placeholder="Nom d’utilisateur"
-              className="h-10 w-full rounded-full bg-bg-light px-3 text-sm text-text-form outline-none placeholder:text-text-form/90"
-            />
-          </label>
           <label className="flex flex-col gap-3 text-sm text-bg-light">
             <span>Adresse mail</span>
             <input

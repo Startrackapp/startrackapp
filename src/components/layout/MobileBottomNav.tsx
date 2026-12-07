@@ -7,7 +7,14 @@ import { useStartrack } from "@/lib/store";
 
 export function MobileBottomNav() {
   const pathname = usePathname();
-  const { profile } = useStartrack();
+  const { profile, conversations } = useStartrack();
+  const unreadMessageCount = Object.values(conversations).reduce(
+    (total, messages) =>
+      total +
+      messages.filter((message) => message.sender === "them" && !message.isRead)
+        .length,
+    0,
+  );
 
   const isHome =
     pathname === "/" ||
@@ -75,14 +82,28 @@ export function MobileBottomNav() {
       {/* Messages */}
       <Link
         href="/messages"
-        aria-label="Messagerie"
+        aria-label={
+          unreadMessageCount > 0
+            ? `Messagerie, ${unreadMessageCount} message${unreadMessageCount === 1 ? "" : "s"} non lu${unreadMessageCount === 1 ? "" : "s"}`
+            : "Messagerie"
+        }
         aria-current={isMessages ? "page" : undefined}
         className="rounded-full p-[9px] transition-opacity"
         style={{
           opacity: isMessages ? 1 : 0.6,
         }}
       >
-        <img src="/icons/message.svg" alt="" width="20" height="20" />
+        <span className="relative block">
+          <img src="/icons/message.svg" alt="" width="20" height="20" />
+          {unreadMessageCount > 0 && (
+            <span
+              aria-hidden="true"
+              className="startrack-badge-pop absolute -right-2 -top-2 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-action-main px-1 text-[9px] leading-none text-white"
+            >
+              {unreadMessageCount > 9 ? "9+" : unreadMessageCount}
+            </span>
+          )}
+        </span>
       </Link>
 
       {/* Profil */}

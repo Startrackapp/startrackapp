@@ -31,11 +31,13 @@ import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import {
   loadConversation,
   loadFriendProfile,
+  markConversationRead,
   loadRecentConversations,
   loadSocialState,
   loadUserData,
   saveAppState,
   savePublicCollection,
+  savePublicLists,
   saveProfile,
   type PersistedAppState,
 } from "@/lib/supabase-data";
@@ -290,6 +292,22 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
     }, 350);
     return () => window.clearTimeout(timer);
   }, [ready, userId, state.collection, supabase]);
+
+  useEffect(() => {
+    if (!ready || !userId || loadedUserId.current !== userId || !supabase) return;
+    const timer = window.setTimeout(() => {
+      void savePublicLists(supabase, userId, state.lists).catch(
+        (error: unknown) => {
+          setStoreError(
+            error instanceof Error
+              ? error.message
+              : "Impossible de partager les listes du profil.",
+          );
+        },
+      );
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [ready, userId, state.lists, supabase]);
 
   useEffect(() => {
     if (ready) document.documentElement.dataset.theme = state.theme;
@@ -687,12 +705,17 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
       }
 
       try {
+        await markConversationRead(supabase, userId, friendId);
         const messages = await loadConversation(supabase, userId, friendId);
         setState((prev) => {
           const currentMessages = prev.conversations[friendId] ?? [];
           if (
             currentMessages.length === messages.length &&
-            currentMessages.every((message, index) => message.id === messages[index]?.id)
+            currentMessages.every(
+              (message, index) =>
+                message.id === messages[index]?.id &&
+                message.isRead === messages[index]?.isRead,
+            )
           ) {
             return prev;
           }
@@ -727,7 +750,9 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
             return (
               currentMessages.length === messages.length &&
               currentMessages.every(
-                (message, index) => message.id === messages[index]?.id,
+                (message, index) =>
+                  message.id === messages[index]?.id &&
+                  message.isRead === messages[index]?.isRead,
               )
             );
           },
@@ -815,6 +840,7 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
               hour: "2-digit",
               minute: "2-digit",
             }),
+            isRead: true,
           };
           setState((prev) => ({
             ...prev,

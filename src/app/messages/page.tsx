@@ -28,8 +28,11 @@ export default function MessageriePage() {
     };
   }, [refreshConversations]);
 
-  const filtered = friends.filter((f) =>
-    f.name.toLowerCase().includes(filter.toLowerCase())
+  const normalizedFilter = filter.trim().replace(/^@/, "").toLowerCase();
+  const filtered = friends.filter((friend) =>
+    `${friend.name} ${friend.handle}`
+      .toLowerCase()
+      .includes(normalizedFilter),
   );
 
   return (
@@ -41,7 +44,7 @@ export default function MessageriePage() {
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             aria-label="Rechercher un Startracker"
-            placeholder="Rechercher un startracker"
+            placeholder="Rechercher un @identifiant"
             className="h-12 min-w-0 flex-1 rounded-full bg-[#ffdbea] px-4 text-sm text-text-form outline-none placeholder:text-text-form/80 focus:ring-2 focus:ring-text-main/50"
           />
           <Link
@@ -65,6 +68,9 @@ export default function MessageriePage() {
           {filtered.map((friend) => {
             const msgs = conversations[friend.id] ?? [];
             const last = msgs[msgs.length - 1];
+            const unreadCount = msgs.filter(
+              (message) => message.sender === "them" && !message.isRead,
+            ).length;
             const preview = last?.sharedAlbum
               ? `Album partagé : ${last.sharedAlbum.title}`
               : last?.text ?? "Démarrer la conversation";
@@ -88,6 +94,12 @@ export default function MessageriePage() {
                       <span className="shrink-0 text-[10px] text-bg-light/55">
                         {last.createdAt}
                       </span>
+                    )}
+                    {unreadCount > 0 && (
+                      <span
+                        aria-label={`${unreadCount} message${unreadCount === 1 ? "" : "s"} non lu${unreadCount === 1 ? "" : "s"}`}
+                        className="startrack-badge-pop flex h-2.5 w-2.5 shrink-0 rounded-full bg-action-main"
+                      />
                     )}
                   </div>
                   <p className="mt-1 truncate text-xs leading-4 text-bg-light/85">
