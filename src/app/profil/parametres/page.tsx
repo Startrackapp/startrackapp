@@ -348,67 +348,57 @@ export default function ParametresPage() {
             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-action-main" />
             Apparence
           </h2>
-          <div className="space-y-2">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={theme === "light"}
-              aria-label={theme === "light" ? "Désactiver le mode clair" : "Activer le mode clair"}
-              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-              className="glass-surface flex w-full items-center gap-3 rounded-[28px] p-4 text-left transition-transform active:scale-[0.99]"
+          <fieldset className="glass-surface space-y-3 rounded-[28px] p-4">
+            <legend className="sr-only">Choisir le thème de l’application</legend>
+            <label
+              className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3 transition-colors focus-within:ring-2 focus-within:ring-action-main ${
+                theme === "dark"
+                  ? "border-action-main/40 bg-action-main/10"
+                  : "border-bg-light/10 hover:bg-bg-light/5"
+              }`}
             >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-action-main/30 bg-action-main/10 text-action-main">
-                <svg
-                  aria-hidden="true"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  {theme === "light" ? (
-                    <>
-                      <circle cx="12" cy="12" r="4" />
-                      <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
-                    </>
-                  ) : (
-                    <path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z" />
-                  )}
-                </svg>
-              </span>
-              <span className="min-w-0 flex-1">
+              <input
+                type="radio"
+                name="theme"
+                value="dark"
+                checked={theme === "dark"}
+                onChange={() => setTheme("dark")}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-action-main"
+              />
+              <span>
                 <span className="block font-display text-[16px] text-bg-light">
-                  Mode {theme === "light" ? "clair" : "sombre"}
+                  Mode sombre
+                </span>
+                <span className="mt-1 block text-xs leading-5 text-bg-light/60">
+                  Thème par défaut de Startrack.
+                </span>
+              </span>
+            </label>
+            <label
+              className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3 transition-colors focus-within:ring-2 focus-within:ring-action-main ${
+                theme === "light"
+                  ? "border-action-main/40 bg-action-main/10"
+                  : "border-bg-light/10 hover:bg-bg-light/5"
+              }`}
+            >
+              <input
+                type="radio"
+                name="theme"
+                value="light"
+                checked={theme === "light"}
+                onChange={() => setTheme("light")}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-action-main"
+              />
+              <span>
+                <span className="block font-display text-[16px] text-bg-light">
+                  Mode clair
                 </span>
                 <span className="mt-1 block text-xs leading-5 text-bg-light/60">
                   Inverse les fonds beige et gris dans l’application.
                 </span>
               </span>
-              <span
-                aria-hidden="true"
-                className={`flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors ${
-                  theme === "light" ? "bg-gradient-to-r from-action-main to-text-main" : "bg-bg-light/20"
-                }`}
-              >
-                <span
-                  className={`h-5 w-5 rounded-full bg-bg-light transition-transform ${
-                    theme === "light" ? "translate-x-5" : "translate-x-0"
-                  }`}
-                />
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setTheme("dark")}
-              disabled={theme === "dark"}
-              className="min-h-10 px-2 text-xs text-text-main underline underline-offset-4 disabled:opacity-50"
-            >
-              Rétablir le thème par défaut
-            </button>
-          </div>
+            </label>
+          </fieldset>
         </section>
 
         <section>
