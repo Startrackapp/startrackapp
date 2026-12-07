@@ -71,7 +71,11 @@ export default function BibliothequePage() {
         {tab === "albums" && (
           <div className="mt-4 space-y-4">
             <LibraryStatusSection title="Commencés" albums={started} />
-            <LibraryStatusSection title="Terminés" albums={completed} />
+            <LibraryStatusSection
+              title="Terminés"
+              albums={completed}
+              initialLimit={9}
+            />
             <LibraryStatusSection title="Arrêtés" albums={dropped} />
           </div>
         )}
@@ -126,15 +130,33 @@ export default function BibliothequePage() {
 function LibraryStatusSection({
   title,
   albums,
+  initialLimit,
 }: {
   title: string;
   albums: AlbumSummary[];
+  initialLimit?: number;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const visibleAlbums =
+    initialLimit && !expanded ? albums.slice(0, initialLimit) : albums;
+
   return (
     <section className="space-y-2">
       <h2 className="font-display text-[20px] leading-6 text-text-main">{title}</h2>
       {albums.length > 0 ? (
-        <LibraryAlbumGrid albums={albums} />
+        <>
+          <LibraryAlbumGrid albums={visibleAlbums} />
+          {initialLimit && albums.length > initialLimit && (
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={() => setExpanded((current) => !current)}
+              className="w-full rounded-full border border-white/20 py-2.5 text-sm text-bg-light transition-colors hover:bg-white/10"
+            >
+              {expanded ? "Afficher moins" : "Afficher plus"}
+            </button>
+          )}
+        </>
       ) : (
         <p className="text-xs text-bg-light/50">Aucun album pour le moment.</p>
       )}

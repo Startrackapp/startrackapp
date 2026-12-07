@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DefaultAvatar } from "@/components/ui/DefaultAvatar";
 import type { Friend } from "@/types/startrack";
 
@@ -12,6 +12,9 @@ export function FriendAvatar({
   className?: string;
 }) {
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+  useEffect(() => {
+    setFailedAvatarUrl(null);
+  }, [friend.avatarUrl]);
   const hasCustomAvatar =
     friend.avatarUrl &&
     !friend.avatarUrl.includes("api.dicebear.com") &&

@@ -112,11 +112,47 @@ async function selectProfiles(
       .select(CORE_PROFILE_COLUMNS)
       .in("id", ids);
     if (fallback.error) throw fallback.error;
-    return (fallback.data ?? []) as ProfileRow[];
+    return await mergePublicAppState(supabase, (fallback.data ?? []) as ProfileRow[]);
   }
 
   if (result.error) throw result.error;
-  return (result.data ?? []) as ProfileRow[];
+  return await mergePublicAppState(supabase, (result.data ?? []) as ProfileRow[]);
+}
+
+async function mergePublicAppState(
+  supabase: SupabaseClient,
+  profiles: ProfileRow[],
+): Promise<ProfileRow[]> {
+  if (profiles.length === 0) return profiles;
+
+  const ids = profiles.map((profile) => profile.id);
+  const { data, error } = await supabase
+    .from("user_app_state")
+    .select("user_id,state")
+    .in("user_id", ids);
+
+  if (error) return profiles;
+
+  const statesByUserId = new Map(
+    ((data ?? []) as { user_id: string; state: Record<string, unknown> }[])
+      .map((row) => [row.user_id, row.state]),
+  );
+
+  return profiles.map((profile) => {
+    const state = statesByUserId.get(profile.id);
+    if (!state) return profile;
+    return {
+      ...profile,
+      collection:
+        profile.collection?.length
+          ? profile.collection
+          : (state.collection as CollectionEntry[] | undefined) ?? [],
+      lists:
+        profile.lists?.length
+          ? profile.lists
+          : (state.lists as CustomList[] | undefined) ?? [],
+    };
+  });
 }
 
 function mapProfile(row: ProfileRow): UserProfile {
@@ -184,11 +220,19 @@ export async function loadFriendProfile(
       .eq("id", friendId)
       .maybeSingle();
     if (fallback.error) throw fallback.error;
-    return fallback.data ? mapFriend(fallback.data as ProfileRow) : null;
+    const [friendProfile] = await mergePublicAppState(
+      supabase,
+      fallback.data ? [fallback.data as ProfileRow] : [],
+    );
+    return friendProfile ? mapFriend(friendProfile) : null;
   }
 
   if (result.error) throw result.error;
-  return result.data ? mapFriend(result.data as ProfileRow) : null;
+  const [friendProfile] = await mergePublicAppState(
+    supabase,
+    result.data ? [result.data as ProfileRow] : [],
+  );
+  return friendProfile ? mapFriend(friendProfile) : null;
 }
 
 function mapMessage(row: MessageRow, userId: string): ChatMessage {
@@ -320,6 +364,7 @@ export async function markConversationRead(
     .eq("recipient_id", userId)
     .is("read_at", null);
 
+  if (error && isMissingColumnError(error)) return;
   if (error) throw error;
 }
 
@@ -328,7 +373,7 @@ export async function loadConversation(
   userId: string,
   friendId: string,
 ): Promise<ChatMessage[]> {
-  const { data, error } = await supabase
+  const result = await supabase
     .from("messages")
     .select("id,sender_id,recipient_id,text,shared_album,created_at,read_at")
     .or(
@@ -337,8 +382,23 @@ export async function loadConversation(
     .order("created_at", { ascending: false })
     .limit(500);
 
-  if (error) throw error;
-  return ((data ?? []) as MessageRow[])
+  let rows = (result.data ?? []) as MessageRow[];
+  if (result.error && isMissingColumnError(result.error)) {
+    const fallback = await supabase
+      .from("messages")
+      .select("id,sender_id,recipient_id,text,shared_album,created_at")
+      .or(
+        `and(sender_id.eq.${userId},recipient_id.eq.${friendId}),and(sender_id.eq.${friendId},recipient_id.eq.${userId})`,
+      )
+      .order("created_at", { ascending: false })
+      .limit(500);
+    if (fallback.error) throw fallback.error;
+    rows = (fallback.data ?? []) as MessageRow[];
+  } else if (result.error) {
+    throw result.error;
+  }
+
+  return rows
     .reverse()
     .map((row) => mapMessage(row, userId));
 }
@@ -433,6 +493,7 @@ export async function savePublicCollection(
     })
     .eq("id", userId);
 
+  if (error && isMissingColumnError(error)) return;
   if (error) throw error;
 }
 
@@ -449,6 +510,7 @@ export async function savePublicLists(
     })
     .eq("id", userId);
 
+  if (error && isMissingColumnError(error)) return;
   if (error) throw error;
 }
 

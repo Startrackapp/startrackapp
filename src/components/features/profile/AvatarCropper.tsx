@@ -103,7 +103,7 @@ export function AvatarCropper({
           Fais glisser la photo pour la cadrer.
         </p>
         <div
-          className="relative mx-auto h-64 w-64 touch-none overflow-hidden rounded-full border-2 border-text-main bg-black/40"
+          className="relative mx-auto h-64 w-64 touch-none select-none overflow-hidden rounded-full border-2 border-text-main bg-black/40"
           onPointerDown={(event) => {
             if (!image) return;
             event.currentTarget.setPointerCapture(event.pointerId);

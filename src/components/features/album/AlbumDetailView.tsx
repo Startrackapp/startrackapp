@@ -138,8 +138,11 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
   );
   const coverUrl = album.coverXlUrl || album.coverUrl;
   const handleBack = () => {
-    if (window.history.length > 1) router.back();
-    else router.replace("/recherche");
+    if (window.history.state?.idx > 0) {
+      router.back();
+    } else {
+      router.replace("/recherche");
+    }
   };
 
   useEffect(() => {
@@ -319,30 +322,6 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
           <button
             type="button"
             onClick={() =>
-              setAlbumStatus(
-                album,
-                isDropped ? "started" : "dropped",
-                album.tracks.length,
-              )
-            }
-            aria-label={
-              isDropped
-                ? "Reprendre cet album"
-                : "Marquer l’album comme abandonné"
-            }
-            aria-pressed={isDropped}
-            className={`glass-circle flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
-              isDropped
-                ? "border-action-error bg-action-error/20 text-action-error"
-                : "text-bg-light"
-            }`}
-          >
-            <CrossIcon />
-          </button>
-
-          <button
-            type="button"
-            onClick={() =>
               myReview ? setEditingReview(myReview) : setReviewOpen(true)
             }
             aria-label={myReview ? "Modifier mon avis" : "Noter et commenter"}
@@ -381,6 +360,30 @@ export function AlbumDetailView({ album }: { album: AlbumDetail }) {
             className="glass-circle flex h-10 w-10 items-center justify-center rounded-full text-bg-light transition-colors hover:border-action-main"
           >
             <img src="/icons/partage.svg" alt="" width="16" height="18" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              setAlbumStatus(
+                album,
+                isDropped ? "started" : "dropped",
+                album.tracks.length,
+              )
+            }
+            aria-label={
+              isDropped
+                ? "Reprendre cet album"
+                : "Marquer l’album comme abandonné"
+            }
+            aria-pressed={isDropped}
+            className={`glass-circle flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+              isDropped
+                ? "border-action-error bg-action-error/20 text-action-error"
+                : "text-bg-light"
+            }`}
+          >
+            <CrossIcon />
           </button>
         </div>
 

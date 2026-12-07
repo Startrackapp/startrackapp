@@ -152,6 +152,42 @@ body::-webkit-scrollbar {
   animation: startrack-badge-pop 180ms ease-out both;
 }
 
+.startrack-color-slider {
+  height: 14px;
+  border-radius: 999px;
+  appearance: none;
+  background: linear-gradient(
+    90deg,
+    #ff0000 0%,
+    #ffff00 16.66%,
+    #00ff00 33.33%,
+    #00ffff 50%,
+    #0000ff 66.66%,
+    #ff00ff 83.33%,
+    #ff0000 100%
+  );
+  cursor: pointer;
+}
+
+.startrack-color-slider::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #fff7de;
+  border-radius: 999px;
+  appearance: none;
+  background: #222222;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.startrack-color-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #fff7de;
+  border-radius: 999px;
+  background: #222222;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   button,
   a {

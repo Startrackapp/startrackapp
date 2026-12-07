@@ -372,7 +372,7 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
 
       const { data, error } = await supabase
         .from("profiles")
-        .select("id,username,handle,bio,avatar_url")
+        .select("id,username,handle,bio,avatar_url,banner_url,primary_color,text_color")
         .neq("id", userId)
         .ilike("handle", `%${term}%`)
         .limit(12);

@@ -149,7 +149,7 @@ function ProfileEditor() {
   return (
     <>
     <MobileShell showTopBar={false} noPadding>
-      <div className="min-h-screen" style={profileTheme.style}>
+      <div className="min-h-screen">
       <form onSubmit={handleSave} className="pb-5">
         <div className="relative h-[155px] w-full overflow-hidden bg-gradient-to-b from-bg-dark via-[#b8b5a9] to-bg-dark">
           {bannerUrl && (
@@ -241,10 +241,10 @@ function ProfileEditor() {
                   aria-label="Bio"
                   value={bio}
                   onChange={(event) => setBio(event.target.value)}
-                  maxLength={240}
-                  rows={3}
+                  maxLength={480}
+                  rows={5}
                   placeholder="add a bio"
-                  className="min-h-16 min-w-0 w-full resize-y bg-transparent text-bg-light outline-none placeholder:text-bg-light"
+                  className="min-h-[112px] min-w-0 w-full resize-y bg-transparent text-[13px] leading-5 text-bg-light outline-none placeholder:text-bg-light"
                 />
               </label>
             </div>
@@ -461,7 +461,7 @@ function ProfileColorField({
           setHexDraft(nextColor);
           onChange(nextColor);
         }}
-        className="mt-3 block w-full accent-action-main"
+        className="startrack-color-slider mt-3 block w-full"
       />
     </div>
   );

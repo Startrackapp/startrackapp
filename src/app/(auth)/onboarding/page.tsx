@@ -10,8 +10,11 @@ export default function OnboardingPage() {
   const router = useRouter();
   const { profile, updateProfile, setOnboardingCompleted } = useStartrack();
   const [step, setStep] = useState(1);
-  const [handleName, setHandleName] = useState(
+  const [displayName, setDisplayName] = useState(
     profile.username.trim() === "Startracker" ? "" : profile.username,
+  );
+  const [handleName, setHandleName] = useState(
+    profile.handle.trim() === "@Startracker" ? "" : profile.handle.replace(/^@/, ""),
   );
   const [favoriteArtists, setFavoriteArtists] = useState<
     (ArtistSummary | null)[]
@@ -46,10 +49,9 @@ export default function OnboardingPage() {
           ? profile.handle.replace(/^@/, "")
           : handleName.trim().replace(/^@/, "").toLowerCase();
         await updateProfile({
-          username:
-            skip && profile.username.trim() !== "Startracker"
-              ? profile.username
-              : handle,
+          username: skip
+            ? (profile.username.trim() || "Startracker")
+            : displayName.trim() || handle,
           ...(!skip ? { handle: `@${handle}` } : {}),
         });
         await setOnboardingCompleted(true);
@@ -107,6 +109,20 @@ export default function OnboardingPage() {
             <h2 className="font-display text-[20px] leading-7 text-text-main">
               Choisis ton identifiant public
             </h2>
+            <label className="block">
+              <span className="mb-2 block px-4 text-xs text-bg-light/65">
+                Nom affiché
+              </span>
+              <input
+                value={displayName}
+                onChange={(event) => setDisplayName(event.target.value)}
+                maxLength={40}
+                placeholder="Ton nom"
+                aria-label="Nom affiché"
+                autoComplete="name"
+                className="h-12 w-full rounded-full bg-bg-light px-4 text-sm text-text-form outline-none placeholder:text-text-form/70"
+              />
+            </label>
             <label className="block">
               <span className="sr-only">Identifiant public</span>
               <span className="flex h-12 items-center rounded-full bg-bg-light px-4 text-sm text-text-form">

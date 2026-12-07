@@ -321,9 +321,6 @@ function FriendCollectionCard({ entry }: { entry: CollectionEntry }) {
   return (
     <div className="min-w-0">
       <FriendAlbumCard album={entry.album} />
-      <p className="mt-1 truncate text-center text-[10px] text-bg-light/60">
-        {entry.format === "vinyl" ? "Vinyle" : "CD"}
-      </p>
     </div>
   );
 }
