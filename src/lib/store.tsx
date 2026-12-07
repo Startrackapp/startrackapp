@@ -86,14 +86,34 @@ const EMPTY_STATE: StartrackState = {
 function getStoreError(error: unknown, fallback: string) {
   if (error instanceof Error && error.message) return error.message;
   if (error && typeof error === "object") {
-    const candidate = error as { message?: unknown; details?: unknown; hint?: unknown };
+    const candidate = error as {
+      message?: unknown;
+      details?: unknown;
+      hint?: unknown;
+    };
     if (typeof candidate.message === "string" && candidate.message) {
-      return candidate.details && typeof candidate.details === "string"
-        ? `${candidate.message} (${candidate.details})`
-        : candidate.message;
+      return [candidate.message, candidate.details, candidate.hint]
+        .filter((part): part is string => typeof part === "string" && !!part)
+        .join(" ");
     }
   }
   return fallback;
+}
+
+function applyLocalReadState(
+  conversations: Record<string, ChatMessage[]>,
+  readMessageIds: Set<string>,
+) {
+  return Object.fromEntries(
+    Object.entries(conversations).map(([friendId, messages]) => [
+      friendId,
+      messages.map((message) =>
+        readMessageIds.has(message.id) && message.sender === "them"
+          ? { ...message, isRead: true }
+          : message,
+      ),
+    ]),
+  );
 }
 
 function toPersistedAppState(state: StartrackState): PersistedAppState {
@@ -174,6 +194,7 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
   const [storeError, setStoreError] = useState("");
   const hydrationId = useRef(0);
   const loadedUserId = useRef<string | null>(null);
+  const locallyReadMessageIds = useRef(new Set<string>());
 
   const hydrateAccount = useCallback(async (nextUserId: string, nextEmail: string) => {
     if (!supabase) return;
@@ -181,6 +202,7 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
     if (loadedUserId.current === nextUserId) return;
 
     const requestId = ++hydrationId.current;
+    locallyReadMessageIds.current.clear();
     setReady(false);
     setAccountLoaded(false);
     setState(EMPTY_STATE);
@@ -227,6 +249,7 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
       setAccountLoaded(false);
       setUserId(null);
       setEmail("");
+      locallyReadMessageIds.current.clear();
       setState(EMPTY_STATE);
       setStoreError("");
       setReady(true);
@@ -294,9 +317,10 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
       void savePublicCollection(supabase, userId, state.collection).catch(
         (error: unknown) => {
           setStoreError(
-            error instanceof Error
-              ? error.message
-              : "Impossible de partager la collection du profil.",
+            getStoreError(
+              error,
+              "Impossible de partager la collection du profil.",
+            ),
           );
         },
       );
@@ -310,9 +334,7 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
       void savePublicLists(supabase, userId, state.lists).catch(
         (error: unknown) => {
           setStoreError(
-            error instanceof Error
-              ? error.message
-              : "Impossible de partager les listes du profil.",
+            getStoreError(error, "Impossible de partager les listes du profil."),
           );
         },
       );
@@ -330,7 +352,14 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
     const refreshSocial = () => {
       void loadSocialState(supabase, userId)
         .then((social) => {
-          setState((current) => ({ ...current, ...social }));
+          setState((current) => ({
+            ...current,
+            ...social,
+            conversations: applyLocalReadState(
+              social.conversations,
+              locallyReadMessageIds.current,
+            ),
+          }));
         })
         .catch((error: unknown) => {
           setStoreError(
@@ -715,34 +744,25 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
         throw new Error("Connecte-toi pour actualiser la conversation.");
       }
 
-      try {
-        await markConversationRead(supabase, userId, friendId);
-        const messages = await loadConversation(supabase, userId, friendId);
-        setState((prev) => {
-          const currentMessages = prev.conversations[friendId] ?? [];
-          if (
-            currentMessages.length === messages.length &&
-            currentMessages.every(
-              (message, index) =>
-                message.id === messages[index]?.id &&
-                message.isRead === messages[index]?.isRead,
-            )
-          ) {
-            return prev;
-          }
-          return {
-            ...prev,
-            conversations: { ...prev.conversations, [friendId]: messages },
-          };
-        });
-      } catch (error) {
-        setStoreError(
-          error instanceof Error
-            ? error.message
-            : "Impossible d’actualiser la conversation.",
-        );
-        throw error;
+      const messages = await loadConversation(supabase, userId, friendId);
+      for (const message of messages) {
+        if (message.sender === "them") {
+          locallyReadMessageIds.current.add(message.id);
+        }
       }
+      const readMessages = applyLocalReadState(
+        { [friendId]: messages },
+        locallyReadMessageIds.current,
+      )[friendId];
+
+      setState((prev) => ({
+        ...prev,
+        conversations: {
+          ...prev.conversations,
+          [friendId]: readMessages,
+        },
+      }));
+      await markConversationRead(supabase, userId, friendId);
     },
     [supabase, userId],
   );
@@ -753,7 +773,10 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
     }
 
     try {
-      const conversations = await loadRecentConversations(supabase, userId);
+      const conversations = applyLocalReadState(
+        await loadRecentConversations(supabase, userId),
+        locallyReadMessageIds.current,
+      );
       setState((prev) => {
         const unchanged = Object.entries(conversations).every(
           ([friendId, messages]) => {
@@ -775,11 +798,7 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
         };
       });
     } catch (error) {
-      setStoreError(
-        error instanceof Error
-          ? error.message
-          : "Impossible d’actualiser les conversations.",
-      );
+      setStoreError(getStoreError(error, "Impossible d’actualiser les conversations."));
       throw error;
     }
   }, [supabase, userId]);

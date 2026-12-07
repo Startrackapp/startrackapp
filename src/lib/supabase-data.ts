@@ -92,9 +92,21 @@ const CORE_PROFILE_COLUMNS =
 
 function isMissingColumnError(error: unknown) {
   if (!error || typeof error !== "object") return false;
-  const candidate = error as { code?: string; message?: string; details?: string };
-  const text = `${candidate.code ?? ""} ${candidate.message ?? ""} ${candidate.details ?? ""}`;
-  return candidate.code === "42703" || text.toLowerCase().includes("does not exist");
+  const candidate = error as {
+    code?: string;
+    message?: string;
+    details?: string;
+  };
+  const text =
+    `${candidate.code ?? ""} ${candidate.message ?? ""} ${candidate.details ?? ""}`
+      .toLowerCase();
+  return (
+    candidate.code === "42703" ||
+    candidate.code === "PGRST204" ||
+    text.includes("does not exist") ||
+    (text.includes("column") &&
+      (text.includes("could not find") || text.includes("not found")))
+  );
 }
 
 async function selectProfiles(
@@ -493,7 +505,11 @@ export async function savePublicCollection(
     })
     .eq("id", userId);
 
-  if (error && isMissingColumnError(error)) return;
+  if (error && isMissingColumnError(error)) {
+    throw new Error(
+      "La base de données doit être mise à jour pour partager les collections publiques (migration Supabase 20261204090000).",
+    );
+  }
   if (error) throw error;
 }
 
@@ -510,7 +526,11 @@ export async function savePublicLists(
     })
     .eq("id", userId);
 
-  if (error && isMissingColumnError(error)) return;
+  if (error && isMissingColumnError(error)) {
+    throw new Error(
+      "La base de données doit être mise à jour pour partager les listes publiques (migration Supabase 20261207110000).",
+    );
+  }
   if (error) throw error;
 }
 

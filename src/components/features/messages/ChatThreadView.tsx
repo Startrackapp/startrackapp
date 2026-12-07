@@ -21,7 +21,9 @@ export function ChatThreadView({ friendId }: { friendId: string }) {
   const [playingSharedAlbumId, setPlayingSharedAlbumId] = useState<string | null>(null);
   const [loadingPreviewAlbumId, setLoadingPreviewAlbumId] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState("");
+  const [conversationError, setConversationError] = useState("");
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const refreshingConversation = useRef(false);
 
   const friend = friends.find((f) => f.id === friendId) ?? friends[0];
   const activeFriendId = friend?.id;
@@ -111,8 +113,32 @@ export function ChatThreadView({ friendId }: { friendId: string }) {
     if (!activeFriendId) return;
 
     const refresh = () => {
-      if (document.visibilityState !== "visible") return;
-      void refreshConversation(activeFriendId).catch(() => undefined);
+      if (
+        document.visibilityState !== "visible" ||
+        refreshingConversation.current
+      ) {
+        return;
+      }
+      refreshingConversation.current = true;
+      void refreshConversation(activeFriendId)
+        .then(() => setConversationError(""))
+        .catch((error: unknown) => {
+          if (error instanceof Error && error.message) {
+            setConversationError(error.message);
+          } else if (
+            error &&
+            typeof error === "object" &&
+            "message" in error &&
+            typeof error.message === "string"
+          ) {
+            setConversationError(error.message);
+          } else {
+            setConversationError("Impossible d’actualiser la conversation.");
+          }
+        })
+        .finally(() => {
+          refreshingConversation.current = false;
+        });
     };
     refresh();
     const intervalId = window.setInterval(refresh, 5000);
@@ -290,6 +316,11 @@ export function ChatThreadView({ friendId }: { friendId: string }) {
       {previewError && (
         <p role="status" className="pb-2 text-center text-xs text-action-error">
           {previewError}
+        </p>
+      )}
+      {conversationError && (
+        <p role="alert" className="pb-2 text-center text-xs text-action-error">
+          {conversationError}
         </p>
       )}
 
