@@ -83,6 +83,19 @@ const EMPTY_STATE: StartrackState = {
   hydratedFromCatalog: false,
 };
 
+function getStoreError(error: unknown, fallback: string) {
+  if (error instanceof Error && error.message) return error.message;
+  if (error && typeof error === "object") {
+    const candidate = error as { message?: unknown; details?: unknown; hint?: unknown };
+    if (typeof candidate.message === "string" && candidate.message) {
+      return candidate.details && typeof candidate.details === "string"
+        ? `${candidate.message} (${candidate.details})`
+        : candidate.message;
+    }
+  }
+  return fallback;
+}
+
 function toPersistedAppState(state: StartrackState): PersistedAppState {
   return {
     theme: state.theme,
@@ -191,9 +204,7 @@ export function StartrackProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       if (requestId === hydrationId.current) {
         setStoreError(
-          error instanceof Error
-            ? error.message
-            : "Impossible de charger les données du compte.",
+          getStoreError(error, "Impossible de charger les données du compte."),
         );
       }
     } finally {

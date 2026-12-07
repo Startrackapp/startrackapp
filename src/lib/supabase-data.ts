@@ -87,6 +87,37 @@ interface MessageRow {
 
 const PROFILE_COLUMNS =
   "id,username,handle,bio,avatar_url,banner_url,primary_color,text_color,top_artists,top_albums,collection,lists";
+const CORE_PROFILE_COLUMNS =
+  "id,username,handle,bio,avatar_url,banner_url,primary_color,text_color,top_artists,top_albums";
+
+function isMissingColumnError(error: unknown) {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { code?: string; message?: string; details?: string };
+  const text = `${candidate.code ?? ""} ${candidate.message ?? ""} ${candidate.details ?? ""}`;
+  return candidate.code === "42703" || text.toLowerCase().includes("does not exist");
+}
+
+async function selectProfiles(
+  supabase: SupabaseClient,
+  ids: string[],
+): Promise<ProfileRow[]> {
+  const result = await supabase
+    .from("profiles")
+    .select(PROFILE_COLUMNS)
+    .in("id", ids);
+
+  if (result.error && isMissingColumnError(result.error)) {
+    const fallback = await supabase
+      .from("profiles")
+      .select(CORE_PROFILE_COLUMNS)
+      .in("id", ids);
+    if (fallback.error) throw fallback.error;
+    return (fallback.data ?? []) as ProfileRow[];
+  }
+
+  if (result.error) throw result.error;
+  return (result.data ?? []) as ProfileRow[];
+}
 
 function mapProfile(row: ProfileRow): UserProfile {
   return {
@@ -140,14 +171,24 @@ export async function loadFriendProfile(
   supabase: SupabaseClient,
   friendId: string,
 ): Promise<Friend | null> {
-  const { data, error } = await supabase
+  const result = await supabase
     .from("profiles")
     .select(PROFILE_COLUMNS)
     .eq("id", friendId)
     .maybeSingle();
 
-  if (error) throw error;
-  return data ? mapFriend(data as ProfileRow) : null;
+  if (result.error && isMissingColumnError(result.error)) {
+    const fallback = await supabase
+      .from("profiles")
+      .select(CORE_PROFILE_COLUMNS)
+      .eq("id", friendId)
+      .maybeSingle();
+    if (fallback.error) throw fallback.error;
+    return fallback.data ? mapFriend(fallback.data as ProfileRow) : null;
+  }
+
+  if (result.error) throw result.error;
+  return result.data ? mapFriend(result.data as ProfileRow) : null;
 }
 
 function mapMessage(row: MessageRow, userId: string): ChatMessage {
@@ -200,12 +241,8 @@ export async function loadSocialState(
   ];
 
   if (relatedIds.length > 0) {
-    const profileResult = await supabase
-      .from("profiles")
-      .select(PROFILE_COLUMNS)
-      .in("id", relatedIds);
-    if (profileResult.error) throw profileResult.error;
-    for (const profile of (profileResult.data ?? []) as ProfileRow[]) {
+    const relatedProfiles = await selectProfiles(supabase, relatedIds);
+    for (const profile of relatedProfiles) {
       profilesById.set(profile.id, profile);
     }
   }
@@ -241,17 +278,29 @@ export async function loadRecentConversations(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<Record<string, ChatMessage[]>> {
-  const { data, error } = await supabase
+  const result = await supabase
     .from("messages")
     .select("id,sender_id,recipient_id,text,shared_album,created_at,read_at")
     .or(`sender_id.eq.${userId},recipient_id.eq.${userId}`)
     .order("created_at", { ascending: false })
     .limit(500);
 
-  if (error) throw error;
+  let rows = (result.data ?? []) as MessageRow[];
+  if (result.error && isMissingColumnError(result.error)) {
+    const fallback = await supabase
+      .from("messages")
+      .select("id,sender_id,recipient_id,text,shared_album,created_at")
+      .or(`sender_id.eq.${userId},recipient_id.eq.${userId}`)
+      .order("created_at", { ascending: false })
+      .limit(500);
+    if (fallback.error) throw fallback.error;
+    rows = (fallback.data ?? []) as MessageRow[];
+  } else if (result.error) {
+    throw result.error;
+  }
 
   const conversations: Record<string, ChatMessage[]> = {};
-  for (const row of ((data ?? []) as MessageRow[]).reverse()) {
+  for (const row of rows.reverse()) {
     const friendId = row.sender_id === userId ? row.recipient_id : row.sender_id;
     conversations[friendId] ??= [];
     conversations[friendId].push(mapMessage(row, userId));
@@ -298,12 +347,26 @@ export async function loadUserData(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<LoadedUserData> {
-  const [profileResult, stateResult, social] = await Promise.all([
-    supabase
+  const profileResult = await supabase
       .from("profiles")
       .select(PROFILE_COLUMNS)
       .eq("id", userId)
-      .single(),
+      .maybeSingle();
+
+  let profileRow = profileResult.data as ProfileRow | null;
+  if (profileResult.error && isMissingColumnError(profileResult.error)) {
+    const fallback = await supabase
+      .from("profiles")
+      .select(CORE_PROFILE_COLUMNS)
+      .eq("id", userId)
+      .maybeSingle();
+    if (fallback.error) throw fallback.error;
+    profileRow = fallback.data as ProfileRow | null;
+  } else if (profileResult.error) {
+    throw profileResult.error;
+  }
+
+  const [stateResult, social] = await Promise.all([
     supabase
       .from("user_app_state")
       .select("state")
@@ -312,11 +375,22 @@ export async function loadUserData(
     loadSocialState(supabase, userId),
   ]);
 
-  if (profileResult.error) throw profileResult.error;
   if (stateResult.error) throw stateResult.error;
 
   return {
-    profile: mapProfile(profileResult.data as ProfileRow),
+    profile: profileRow
+      ? mapProfile(profileRow)
+      : {
+          username: "Startracker",
+          handle: "",
+          bio: "",
+          avatarUrl: "",
+          bannerUrl: "",
+          primaryColor: DEFAULT_PROFILE_PRIMARY_COLOR,
+          textColor: DEFAULT_PROFILE_TEXT_COLOR,
+          topArtists: [],
+          topAlbums: [],
+        },
     appState: (stateResult.data?.state ?? {}) as Partial<PersistedAppState>,
     social,
   };
